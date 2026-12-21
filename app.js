@@ -3,7 +3,7 @@
 
   // ================= CẤU HÌNH MẶC ĐỊNH =================
   // Tùy chọn: dán sẵn URL Web App Google Apps Script (/exec) vào đây nếu muốn
-  // mở trên PC & điện thoại là tự đồng bộ ngay mà không cần dán trong Cài đặt.
+  // mở trên PC & điện thoại là tự đồng bộ ngay mà không cần dán trong Cài đặt. -- đã fix
   const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmjE/exec';
   const DEFAULT_SYNC_TOKEN = '';
 
