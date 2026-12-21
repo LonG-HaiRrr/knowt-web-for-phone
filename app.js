@@ -2,8 +2,7 @@
   'use strict';
 
   // ================= CẤU HÌNH MẶC ĐỊNH =================
-  // Tùy chọn: dán sẵn URL Web App Google Apps Script (/exec) vào đây nếu muốn
-  // mở trên PC & điện thoại là tự đồng bộ ngay mà không cần dán trong Cài đặt. -- đã fix
+  // URL Web App Google Apps Script (/exec) của bạn
   const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmjE/exec';
   const DEFAULT_SYNC_TOKEN = '';
 
@@ -156,14 +155,38 @@
     }
   }
 
+  // ================= BOX NỔI ĐÚNG / SAI PHÍA TRÊN =================
+  function showAnswerOverlay(isCorrect, title, subText) {
+    const overlay = $('answer-overlay');
+    if (!overlay) return;
+    overlay.classList.remove('hidden', 'correct', 'wrong');
+    overlay.classList.add(isCorrect ? 'correct' : 'wrong');
+    $('answer-overlay-icon').textContent = isCorrect ? '✓' : '✕';
+    $('answer-overlay-title').textContent = title;
+    $('answer-overlay-sub').textContent = subText;
+  }
+
+  function hideAnswerOverlay() {
+    const overlay = $('answer-overlay');
+    if (!overlay) return;
+    overlay.classList.add('hidden');
+    overlay.classList.remove('correct', 'wrong');
+  }
+
   // ================= LƯU TRỮ SETTINGS & SM-2 (LOCALSTORAGE) =================
   function loadSettings() {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.settings);
       const parsed = raw ? JSON.parse(raw) : {};
       const merged = Object.assign({}, DEFAULT_SETTINGS, parsed && typeof parsed === 'object' ? parsed : {});
-      if (!merged.syncUrl && DEFAULT_SYNC_URL) merged.syncUrl = DEFAULT_SYNC_URL;
-      if (!merged.syncToken && DEFAULT_SYNC_TOKEN) merged.syncToken = DEFAULT_SYNC_TOKEN;
+      // Luôn ưu tiên URL mặc định đã gắn trong app.js để mở máy nào cũng tự đồng bộ
+      if (DEFAULT_SYNC_URL) {
+        merged.syncUrl = DEFAULT_SYNC_URL;
+        merged.autoSync = true;
+      }
+      if (DEFAULT_SYNC_TOKEN) {
+        merged.syncToken = DEFAULT_SYNC_TOKEN;
+      }
       return merged;
     } catch (_) {
       return Object.assign({}, DEFAULT_SETTINGS);
@@ -263,7 +286,7 @@
     el.textContent = `Đã lưu ${totalCards} thẻ • ${kb} KB / ~5 MB`;
   }
 
-  // Trộn 2 map thẻ SM-2 theo quy tắc: thẻ nào có timestamp mới hơn thì thắng
+  // Trộn 2 map thẻ SM-2: thẻ nào có timestamp học mới hơn thì thắng
   function mergeDeckCardsIntoLocal(deckId, incomingCards, incomingUpdatedAt) {
     if (!srsState.decks[deckId]) {
       srsState.decks[deckId] = { updatedAt: 0, cards: {} };
@@ -315,7 +338,6 @@
       }
     });
 
-    // Trường hợp dữ liệu đồng bộ có nhiều thẻ hơn file json hiện tại
     const newCount = Math.max(0, total - seen);
     const pct = total > 0 ? Math.min(100, Math.round((learned / total) * 100)) : 0;
     return { total, seen, due, learned, newCount, pct };
@@ -341,7 +363,7 @@
     const prev = sanitizeSrsEntry(cardsMap[cardKey]) || [0, 0, 0, 0, DEFAULT_EASE];
     const nowSec = nowUnixSec();
 
-    let total = prev[1] + 1;
+    const total = prev[1] + 1;
     let streak = prev[2];
     let interval = prev[3];
     let ease = prev[4];
@@ -351,7 +373,6 @@
       interval = 0;
       ease = Math.max(MIN_EASE, round2(ease - 0.2));
     } else if (isRetryInSession) {
-      // Đúng lại sau khi vừa sai trong cùng phiên: chỉ hẹn nhắc lại sau 12 giờ
       streak = 1;
       interval = 0.5;
     } else {
@@ -454,7 +475,7 @@
           }
         });
 
-        // BẮT BUỘC dùng text/plain để né CORS preflight OPTIONS trên Google Apps Script
+        // Dùng text/plain để né CORS preflight OPTIONS trên Google Apps Script
         const response = await fetch(urlStr, {
           method: 'POST',
           redirect: 'follow',
@@ -470,7 +491,6 @@
         data = await response.json();
         if (!data || !data.ok) throw new Error((data && data.error) || 'Phản hồi không hợp lệ');
 
-        // Chỉ xóa cờ dirty nếu không có lượt học mới hơn xảy ra lúc đang fetch
         dirtyIds.forEach((deckId) => {
           if (srsState.dirtyDecks[deckId] === sentSnapshots[deckId]) {
             delete srsState.dirtyDecks[deckId];
@@ -595,14 +615,13 @@
       decks: outgoingDecks
     });
 
-    // Giới hạn sendBeacon an toàn (~60KB)
     if (payload.length < 60000) {
       const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
       navigator.sendBeacon(settings.syncUrl.trim(), blob);
     }
   }
 
-  // Backup Export / Import JSON
+  // Backup Export / Import JSON tiến độ
   function exportProgressBackup() {
     const payload = JSON.stringify(srsState, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
@@ -654,6 +673,7 @@
   function showLobby() {
     clearQuizTimers();
     stopAllAudio();
+    hideAnswerOverlay();
 
     quizScreen.classList.add('hidden');
     quizScreen.classList.remove('flex');
@@ -688,6 +708,7 @@
     unlockAudioOnce();
     clearQuizTimers();
     stopAllAudio();
+    hideAnswerOverlay();
 
     currentDeckMeta = deckMeta;
     isSessionFinished = false;
@@ -699,6 +720,7 @@
     quizScreen.classList.add('flex');
 
     $('quiz-card-box').classList.remove('hidden');
+    $('quiz-card-box').scrollTop = 0;
     $('session-summary').classList.add('hidden');
     $('session-summary').classList.remove('flex');
 
@@ -706,9 +728,7 @@
     $('q-hira').textContent = 'Đang tải...';
     $('q-kanji').textContent = '';
     $('q-kanji').classList.add('hidden');
-    $('srs-feedback').textContent = '';
     $('options-container').innerHTML = '';
-    $('next-btn-container').classList.add('hidden');
 
     loadDeck(deckMeta);
   }
@@ -763,7 +783,6 @@
           ? window.DECK_INDEX.groups.slice()
           : normalizeLegacyList(globalDecks).groups;
       } else {
-        // Fallback nếu chưa chạy update_index.py
         const res = await fetch(`data/list.json?t=${Date.now()}`);
         if (!res.ok) throw new Error('Không tìm thấy decks_index.js hoặc data/list.json');
         const legacy = await res.json();
@@ -772,7 +791,6 @@
         globalGroups = normalized.groups;
       }
 
-      // Kiểm tra activeGroup còn tồn tại không
       if (activeGroup !== '__ALL__' && !globalGroups.some((g) => g.path === activeGroup)) {
         activeGroup = '__ALL__';
         localStorage.setItem(STORAGE_KEYS.activeGroup, activeGroup);
@@ -780,7 +798,7 @@
 
       renderGroupChips();
       handleSearchAndSort();
-    } catch (err) {
+    } catch (_) {
       $('lobby-summary').textContent = 'Không tìm thấy chỉ mục bài học';
       $('deck-list').innerHTML = `
         <div class="col-span-full bg-[#1c1c1e] border border-red-500/40 rounded-2xl p-5 text-sm text-gray-300 text-center">
@@ -989,8 +1007,10 @@
     } catch (err) {
       const isFileProto = location.protocol === 'file:';
       $('q-hira').textContent = 'Lỗi tải bài học!';
-      $('srs-feedback').textContent = isFileProto
-        ? 'Trình duyệt chặn đọc file JSON khi mở trực tiếp file:// — hãy mở qua GitHub Pages hoặc Live Server.'
+      const kanjiEl = $('q-kanji');
+      kanjiEl.classList.remove('hidden');
+      kanjiEl.textContent = isFileProto
+        ? 'Trình duyệt chặn đọc JSON khi mở file:// — hãy mở qua GitHub Pages hoặc Live Server.'
         : String(err.message || err);
     }
   }
@@ -1032,7 +1052,6 @@
       }
     });
 
-    // Thẻ hay sai (ease thấp / streak 0) và quá hạn lâu nhất được ưu tiên trước
     dueCards.sort((a, b) => (a.streak - b.streak) || (a.ease - b.ease) || (b.overdue - a.overdue));
     futureCards.sort((a, b) => a.dueAt - b.dueAt);
 
@@ -1055,9 +1074,11 @@
     if (fullDeck.length === 0) return;
     clearQuizTimers();
     stopAllAudio();
+    hideAnswerOverlay();
 
     isSessionFinished = false;
     $('quiz-card-box').classList.remove('hidden');
+    $('quiz-card-box').scrollTop = 0;
     $('session-summary').classList.add('hidden');
     $('session-summary').classList.remove('flex');
 
@@ -1078,7 +1099,6 @@
     const usedMeanings = new Set([correctCard.meaning.toLowerCase()]);
     const shuffled = shuffleArray(fullDeck);
 
-    // Ưu tiên đáp án nhiễu có nghĩa khác nhau để không trùng 2 đáp án giống hệt
     for (const candidate of shuffled) {
       if (candidate.cardKey === correctCard.cardKey) continue;
       const mKey = candidate.meaning.toLowerCase();
@@ -1089,7 +1109,6 @@
       if (distractors.length === 3) break;
     }
 
-    // Nếu bài có nhiều thẻ trùng nghĩa vẫn bù đủ 4 lựa chọn
     if (distractors.length < 3) {
       for (const candidate of shuffled) {
         if (candidate.cardKey === correctCard.cardKey) continue;
@@ -1112,11 +1131,10 @@
     if (flashcards.length === 0) return;
     clearQuizTimers();
     stopAllAudio();
+    hideAnswerOverlay();
 
     isAnswered = false;
-    $('next-btn-container').classList.add('hidden');
-    $('srs-feedback').textContent = '';
-    $('srs-feedback').className = 'text-gray-400 shrink-0';
+    $('quiz-card-box').scrollTop = 0;
 
     const currentCard = flashcards[currentIndex];
     $('q-hira').textContent = currentCard.hira_kata || currentCard.kanji || '...';
@@ -1130,7 +1148,6 @@
       kanjiEl.classList.add('hidden');
     }
 
-    // Gắn nhãn trạng thái SRS cho thẻ hiện tại
     const tagEl = $('q-srs-tag');
     const entry = currentDeckMeta ? getDeckCardsMap(currentDeckMeta.id)[currentCard.cardKey] : null;
     if (failedInSession.has(currentCard.cardKey)) {
@@ -1158,11 +1175,12 @@
     options.forEach((opt, index) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'option-btn w-full text-left bg-[#1c1c1e] border-2 border-[#3a3a3c] hover:border-gray-500 rounded-2xl p-4 flex items-center gap-4 cursor-pointer';
+      btn.className = 'option-btn w-full text-left bg-[#1c1c1e] border border-[#3a3a3c] hover:border-gray-500 flex items-center cursor-pointer';
       btn.dataset.cardKey = opt.cardKey;
+      btn.dataset.optIndex = String(index + 1);
       btn.innerHTML = `
-        <div class="icon w-8 h-8 rounded-full bg-[#2c3238] flex items-center justify-center font-bold text-gray-300 shrink-0 transition-colors">${index + 1}</div>
-        <span class="meaning-text leading-relaxed whitespace-pre-wrap">${escapeHtml(opt.meaning)}</span>
+        <div class="icon rounded-full bg-[#2c3238] flex items-center justify-center font-bold text-gray-300 shrink-0 transition-colors">${index + 1}</div>
+        <span class="meaning-text whitespace-pre-wrap break-words">${escapeHtml(opt.meaning)}</span>
       `;
       btn.addEventListener('click', () => handleAnswer(btn, opt.cardKey, currentCard));
       container.appendChild(btn);
@@ -1192,36 +1210,45 @@
       if (isCorrect) firstAttemptCorrectCount += 1;
     }
 
+    let correctOptionNum = '';
     const allBtns = document.querySelectorAll('.option-btn');
     allBtns.forEach((btn) => {
       btn.disabled = true;
       if (String(btn.dataset.cardKey) === String(currentCard.cardKey)) {
         btn.classList.add('correct');
+        correctOptionNum = btn.dataset.optIndex || '';
       }
     });
 
-    const feedbackEl = $('srs-feedback');
     if (isCorrect) {
       clickedBtn.classList.add('correct');
       correctAnswersCount += 1;
 
       if (currentDeckMeta) {
         const updated = recordSrsReview(currentDeckMeta.id, currentCard.cardKey, true, isRetry);
-        feedbackEl.className = 'text-[#14d45e] shrink-0';
-        feedbackEl.textContent = isRetry
-          ? `Đã sửa đúng • hẹn ôn lại sau ${formatIntervalLabel(updated[3])}`
-          : `Đúng! Hẹn ôn lại sau ${formatIntervalLabel(updated[3])} (Chuỗi: ${updated[2]})`;
+        showAnswerOverlay(
+          true,
+          isRetry ? 'Đã sửa đúng!' : 'Chính xác!',
+          `Ôn lại sau ${formatIntervalLabel(updated[3])} • Chuỗi: ${updated[2]}`
+        );
+      } else {
+        showAnswerOverlay(true, 'Chính xác!', 'Tiếp tục câu tiếp theo.');
       }
     } else {
       clickedBtn.classList.add('wrong');
       failedInSession.add(currentCard.cardKey);
-      // Đẩy thẻ sai xuống cuối vòng để luyện lại ngay
       flashcards.push(currentCard);
 
+      const hintPrefix = correctOptionNum ? `Đáp án đúng: số ${correctOptionNum}` : 'Xem đáp án xanh bên dưới';
       if (currentDeckMeta) {
         const updated = recordSrsReview(currentDeckMeta.id, currentCard.cardKey, false, false);
-        feedbackEl.className = 'text-red-400 shrink-0';
-        feedbackEl.textContent = `Chưa thuộc — sẽ hỏi lại cuối vòng (Ease: ${updated[4]})`;
+        showAnswerOverlay(
+          false,
+          'Chưa đúng!',
+          `${hintPrefix} • lặp lại cuối vòng (Ease ${updated[4]})`
+        );
+      } else {
+        showAnswerOverlay(false, 'Chưa đúng!', `${hintPrefix} • lặp lại cuối vòng`);
       }
     }
 
@@ -1237,14 +1264,13 @@
         autoNextTimeoutId = null;
         goToNextQuestion();
       }, waitMs);
-    } else {
-      $('next-btn-container').classList.remove('hidden');
     }
   }
 
   function showSessionSummary() {
     clearQuizTimers();
     stopAllAudio();
+    hideAnswerOverlay();
     isSessionFinished = true;
 
     const accuracy = totalInitialCards > 0
@@ -1263,7 +1289,6 @@
     $('session-summary').classList.remove('hidden');
     $('session-summary').classList.add('flex');
 
-    // Đồng bộ ngay khi hoàn thành vòng học
     scheduleAutoSync(400);
   }
 
@@ -1454,7 +1479,6 @@
 
     const selected = settings.voice || 'api-ja';
     if (selected.startsWith('api-')) {
-      // Sửa bug cắt sai 'api-zh-CN' -> 'zh-CN' thay vì split('-')[1]
       const apiLang = selected.slice(4);
       playCloudAudio(text, apiLang, token);
     } else if (selected.startsWith('sys:')) {
@@ -1562,12 +1586,13 @@
     }, 280);
   }
 
-  // ================= IMPORT MODAL (TẠO FILE .JSON MỚI) =================
+  // ================= IMPORT MODAL (QUIZZ 2 DÒNG TỪ + TAB / TAB / TÙY CHỌN) =================
   let parsedImportData = [];
 
   function openImport() {
     $('import-modal').classList.remove('hidden');
     $('import-modal').classList.add('flex');
+    updateImportModeUI();
   }
 
   function closeImport() {
@@ -1577,8 +1602,14 @@
     renderImportPreview();
   }
 
+  function getTermDefMode() {
+    const checked = document.querySelector('input[name="term_def"]:checked');
+    return checked ? checked.value : 'quizz';
+  }
+
   function getDelimiter(name, customId) {
-    const selected = document.querySelector(`input[name="${name}"]:checked`).value;
+    const checked = document.querySelector(`input[name="${name}"]:checked`);
+    const selected = checked ? checked.value : (name === 'term_def' ? 'quizz' : 'newline');
     if (selected === 'tab') return '\t';
     if (selected === 'comma') return ',';
     if (selected === 'newline') return '\n';
@@ -1586,10 +1617,138 @@
     return $(customId).value || (name === 'term_def' ? '\t' : '\n');
   }
 
+  function updateImportModeUI() {
+    const isQuizz = getTermDefMode() === 'quizz';
+    const cardSepGroup = $('card-sep-group');
+    const hint = $('quizz-mode-hint');
+    const textarea = $('import-textarea');
+
+    if (cardSepGroup) {
+      cardSepGroup.classList.toggle('opacity-40', isQuizz);
+      cardSepGroup.classList.toggle('pointer-events-none', isQuizz);
+    }
+    if (hint) {
+      hint.classList.toggle('hidden', !isQuizz);
+    }
+    if (textarea) {
+      textarea.placeholder = isQuizz
+        ? 'さきます\n咲きます\t[Tự đt] nở (hoa)\nかわります\n変わります\t[Tự đt] thay đổi, đổi'
+        : 'たべる (食べる)\tăn\nのむ (飲む)\tuống';
+    }
+  }
+
+  function splitParenTerm(termRaw) {
+    const match = termRaw.match(/^([^\(（]*?)\s*[\(（]([^\)）]+)[\)）]\s*$/);
+    if (match) {
+      return { hira: match[1].trim(), kanji: match[2].trim() };
+    }
+    return { hira: termRaw, kanji: '' };
+  }
+
+  function isLikelyMeaningLine(line) {
+    const s = (line || '').trim();
+    if (!s) return false;
+    if (/[:：]/.test(s)) return true;
+    if (/^[\[\(\-•*+]/.test(s)) return true;
+    if (/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(s)) return true;
+    return false;
+  }
+
+  function parseQuizzText(text) {
+    const lines = text.split('\n');
+    const cards = [];
+    let buffer = []; // Các dòng không chứa Tab (từ dòng trên hoặc nghĩa dòng phụ)
+
+    lines.forEach((rawLine) => {
+      const trimmed = rawLine.trim();
+
+      // Dòng trống: nếu đã có thẻ trước, đẩy các dòng đệm vào nghĩa thẻ trước rồi tách thẻ mới
+      if (!trimmed) {
+        if (buffer.length > 0 && cards.length > 0) {
+          cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
+          buffer = [];
+        }
+        return;
+      }
+
+      const tabIdx = rawLine.indexOf('\t');
+      if (tabIdx === -1) {
+        buffer.push(trimmed);
+        return;
+      }
+
+      const left = rawLine.slice(0, tabIdx).trim();
+      const right = rawLine.slice(tabIdx + 1).trim();
+      const hasParenPair = /^([^\(（]+?)\s*[\(（]([^\)）]+)[\)）]\s*$/.test(left);
+
+      let termLines = [];
+
+      if (buffer.length > 0) {
+        if (cards.length > 0 && (left === '' || hasParenPair)) {
+          // Trường hợp dòng nghĩa nhiều dòng rồi sang thẻ 1 dòng dạng hira (kanji)
+          if (left === '') {
+            termLines = buffer.slice();
+          } else {
+            cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
+          }
+          buffer = [];
+        } else if (cards.length > 0) {
+          // Tách các dòng nghĩa phụ ở đầu buffer về thẻ trước; giữ dòng cuối làm Hiragana thẻ mới
+          const prevMeaningLines = buffer.slice(0, -1);
+          const candidate = buffer[buffer.length - 1];
+          if (prevMeaningLines.length > 0) {
+            cards[cards.length - 1].meaning += '\n' + prevMeaningLines.join('\n');
+          }
+          if (isLikelyMeaningLine(candidate)) {
+            cards[cards.length - 1].meaning += '\n' + candidate;
+          } else {
+            termLines.push(candidate);
+          }
+          buffer = [];
+        } else {
+          termLines = buffer.slice();
+          buffer = [];
+        }
+      }
+
+      if (left) {
+        termLines.push(left);
+      }
+
+      if (termLines.length === 0 || !right) return;
+
+      let hira = '';
+      let kanji = '';
+      if (termLines.length >= 2) {
+        hira = termLines[0];
+        kanji = termLines.slice(1).join(' ');
+      } else {
+        const split = splitParenTerm(termLines[0]);
+        hira = split.hira;
+        kanji = split.kanji;
+      }
+
+      cards.push({
+        id: cards.length + 1,
+        hira_kata: hira,
+        kanji,
+        meaning: right
+      });
+    });
+
+    // Nếu còn dòng không Tab ở cuối văn bản thì ghép vào nghĩa của thẻ cuối cùng
+    if (buffer.length > 0 && cards.length > 0) {
+      cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
+    }
+
+    return cards;
+  }
+
   function renderImportPreview() {
+    updateImportModeUI();
+
     const text = $('import-textarea').value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-    const termDefSep = getDelimiter('term_def', 'custom-term-def');
-    const cardSep = getDelimiter('card_sep', 'custom-card-sep');
+    const mode = getTermDefMode();
     const previewBox = $('import-preview-box');
     const previewCount = $('preview-count');
 
@@ -1600,45 +1759,47 @@
       return;
     }
 
-    const rawCards = text.split(cardSep).filter((c) => c.trim() !== '');
     parsedImportData = [];
-    let html = '';
 
-    rawCards.forEach((raw) => {
-      const parts = raw.split(termDefSep);
-      if (parts.length < 2) return;
+    if (mode === 'quizz') {
+      parsedImportData = parseQuizzText(text);
+    } else {
+      const termDefSep = getDelimiter('term_def', 'custom-term-def');
+      const cardSep = getDelimiter('card_sep', 'custom-card-sep');
+      const rawCards = text.split(cardSep).filter((c) => c.trim() !== '');
 
-      const termRaw = parts[0].trim();
-      const meaning = parts.slice(1).join(termDefSep).trim();
-      if (!termRaw || !meaning) return;
+      rawCards.forEach((raw) => {
+        const parts = raw.split(termDefSep);
+        if (parts.length < 2) return;
 
-      let hira = termRaw;
-      let kanji = '';
-      const match = termRaw.match(/^([^\(（]*?)\s*[\(（]([^\)）]+)[\)）]\s*$/);
-      if (match) {
-        hira = match[1].trim();
-        kanji = match[2].trim();
-      }
+        const termRaw = parts[0].trim();
+        const meaning = parts.slice(1).join(termDefSep).trim();
+        if (!termRaw || !meaning) return;
 
-      parsedImportData.push({
-        id: parsedImportData.length + 1,
-        hira_kata: hira,
-        kanji,
-        meaning
+        const { hira, kanji } = splitParenTerm(termRaw);
+        parsedImportData.push({
+          id: parsedImportData.length + 1,
+          hira_kata: hira,
+          kanji,
+          meaning
+        });
       });
+    }
 
+    let html = '';
+    parsedImportData.forEach((card) => {
       html += `
         <div class="flex border-b border-[#2a2c41] pb-2 mb-2">
           <div class="w-1/2 pr-2 border-r border-[#2a2c41] break-words">
-            <div class="font-bold text-[#3ca3f0]">${escapeHtml(hira)}</div>
-            <div class="text-gray-400 text-xs">${escapeHtml(kanji)}</div>
+            <div class="font-bold text-[#3ca3f0]">${escapeHtml(card.hira_kata)}</div>
+            ${card.kanji ? `<div class="text-gray-300 text-xs mt-0.5">${escapeHtml(card.kanji)}</div>` : ''}
           </div>
-          <div class="w-1/2 pl-2 text-orange-400 text-sm whitespace-pre-wrap break-words">${escapeHtml(meaning)}</div>
+          <div class="w-1/2 pl-2 text-orange-400 text-sm whitespace-pre-wrap break-words">${escapeHtml(card.meaning)}</div>
         </div>
       `;
     });
 
-    previewBox.innerHTML = html || '<p class="text-red-400 text-sm">Không thể phân tích dữ liệu. Kiểm tra lại dấu phân cách.</p>';
+    previewBox.innerHTML = html || '<p class="text-red-400 text-sm">Không thể phân tích dữ liệu. Kiểm tra lại định dạng hoặc dấu Tab.</p>';
     previewCount.textContent = `${parsedImportData.length} thẻ`;
   }
 
@@ -1690,7 +1851,6 @@
     $('btn-next-round').addEventListener('click', startSession);
     $('btn-manual-next').addEventListener('click', goToNextQuestion);
     $('btn-audio-top').addEventListener('click', playQuestionAudio);
-    $('btn-audio-main').addEventListener('click', playQuestionAudio);
 
     // Sync button
     $('sync-status-btn').addEventListener('click', () => syncWithCloud({ forceFull: true, showToastMsg: true }));
@@ -1699,7 +1859,7 @@
     $('search-deck').addEventListener('input', handleSearchAndSort);
     $('sort-deck').addEventListener('change', handleSearchAndSort);
 
-    // Settings modal (ID đã thống nhất: btn-settings-lobby)
+    // Settings modal
     $('btn-settings-lobby').addEventListener('click', openSettings);
     $('btn-settings-quiz').addEventListener('click', openSettings);
     $('btn-close-settings').addEventListener('click', closeSettings);
@@ -1749,7 +1909,7 @@
     $('set-sync-url').addEventListener('change', (e) => {
       settings.syncUrl = e.target.value.trim();
       saveSettings();
-      setSyncIndicator(settings.syncUrl ? 'idle' : 'idle', settings.syncUrl ? 'Đã lưu URL' : 'Chưa bật Cloud');
+      setSyncIndicator('idle', settings.syncUrl ? 'Đã lưu URL' : 'Chưa bật Cloud');
     });
     $('set-sync-token').addEventListener('change', (e) => {
       settings.syncToken = e.target.value.trim();
@@ -1816,9 +1976,13 @@
 
     // Reset utilities
     $('btn-reset-settings').addEventListener('click', () => {
-      const keepUrl = settings.syncUrl;
-      const keepToken = settings.syncToken;
-      settings = Object.assign({}, DEFAULT_SETTINGS, { syncUrl: keepUrl, syncToken: keepToken });
+      const keepUrl = DEFAULT_SYNC_URL || settings.syncUrl;
+      const keepToken = DEFAULT_SYNC_TOKEN || settings.syncToken;
+      settings = Object.assign({}, DEFAULT_SETTINGS, {
+        syncUrl: keepUrl,
+        syncToken: keepToken,
+        autoSync: true
+      });
       saveSettings();
       populateSettingsUI();
       showToast('Đã khôi phục cài đặt giao diện & học tập.');
@@ -1842,16 +2006,27 @@
     $('btn-cancel-import').addEventListener('click', closeImport);
     $('btn-save-import').addEventListener('click', saveImportJson);
 
-    document.querySelectorAll('#import-textarea, input[name="term_def"], input[name="card_sep"], #custom-term-def, #custom-card-sep')
+    document.querySelectorAll('#import-textarea, #custom-term-def, #custom-card-sep')
       .forEach((el) => el.addEventListener('input', renderImportPreview));
+    document.querySelectorAll('input[name="term_def"], input[name="card_sep"]')
+      .forEach((el) => {
+        el.addEventListener('change', renderImportPreview);
+        el.addEventListener('input', renderImportPreview);
+      });
 
     $('custom-term-def').addEventListener('focus', () => {
       const radio = document.querySelector('input[name="term_def"][value="custom"]');
-      if (radio) radio.checked = true;
+      if (radio) {
+        radio.checked = true;
+        renderImportPreview();
+      }
     });
     $('custom-card-sep').addEventListener('focus', () => {
       const radio = document.querySelector('input[name="card_sep"][value="custom"]');
-      if (radio) radio.checked = true;
+      if (radio) {
+        radio.checked = true;
+        renderImportPreview();
+      }
     });
 
     // Phím tắt bàn phím
@@ -1902,7 +2077,8 @@
       }
 
       if (['Enter', 'NumpadEnter'].includes(e.code)) {
-        if (!$('next-btn-container').classList.contains('hidden')) {
+        const overlay = $('answer-overlay');
+        if (isAnswered && overlay && !overlay.classList.contains('hidden')) {
           e.preventDefault();
           goToNextQuestion();
         }
