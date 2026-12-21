@@ -1,37 +1,41 @@
-name: Auto Update Deck List
+name: Update decks_index.js
 
 on:
   push:
-    branches:
-      - main
-  workflow_dispatch: # Cho phép bạn bấm nút chạy thủ công trên web GitHub
+    branches: [ main, master ]
+    paths:
+      - 'data/**'
+      - 'update_index.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  update-list:
+  build-index:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write 
-    
     steps:
-      - name: Checkout Code
+      - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Generate list.json using Python
-        run: |
-          python -c "
-          import os, json
-          data_dir = 'data'
-          if not os.path.exists(data_dir):
-              os.makedirs(data_dir)
-          files = [f for f in os.listdir(data_dir) if f.endswith('.json') and f != 'list.json']
-          decks = [{'file': f'data/{f}', 'name': f.replace('.json', '')} for f in files]
-          with open(os.path.join(data_dir, 'list.json'), 'w', encoding='utf-8') as f:
-              json.dump(decks, f, ensure_ascii=False, indent=2)
-          "
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-      - name: Commit and Push Changes
+      - name: Generate decks_index.js
+        run: python update_index.py
+
+      - name: Commit decks_index.js if changed
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/list.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update list.json" && git push)
+          if [ -z "$(git status --porcelain decks_index.js)" ]; then
+            echo "Không có thay đổi trong decks_index.js"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add decks_index.js
+            git commit -m "chore: auto update decks_index.js"
+            git push
+          fi
