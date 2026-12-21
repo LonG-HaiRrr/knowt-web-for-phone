@@ -3,7 +3,7 @@
 
   // ================= CẤU HÌNH MẶC ĐỊNH =================
   // URL Web App Google Apps Script (/exec) của bạn
-  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmjE/exec';
+  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzpZOWMNyASBKkNQKHRWJOV-sckHMmG75JEFa6IQkxPNP0p5gimG05hHfD8X5w0mXfe/exec';
   const DEFAULT_SYNC_TOKEN = '';
 
   const STORAGE_KEYS = {
@@ -16,10 +16,12 @@
   const DEFAULT_EASE = 2.5;
   const MIN_EASE = 1.3;
   const MAX_EASE = 3.5;
+  const MASTERED_LEVEL = 5; // Các mức hợp lệ: 0, 1, 2, 3, 5 (bỏ số 4)
+  const PROGRESS_PAGE_STEP = 80;
 
   const DEFAULT_SETTINGS = {
     questionLimit: 20,
-    studyMode: 'smart', // smart | due-only | new-only | random
+    studyMode: 'smart', // smart | due-only | learning-only | new-only | mastered-only | random
     voice: 'api-ja',
     autoNext: false,
     autoNextDelay: 1.5,
@@ -47,6 +49,7 @@
   let globalDecks = [];
   let activeGroup = localStorage.getItem(STORAGE_KEYS.activeGroup) || '__ALL__';
 
+  // Quiz state
   let currentDeckMeta = null;
   let fullDeck = [];
   let flashcards = [];
@@ -60,7 +63,17 @@
   let isAnswered = false;
   let isSessionFinished = false;
 
-  // Timers (dọn sạch khi thoát hoặc đổi câu)
+  // Progress screen state
+  const deckCardsCache = new Map();
+  let progressReturnTo = 'lobby';
+  let progressSelectedDeckId = '';
+  let progressActiveFilter = 'all'; // all | lv0 | lv1 | lv2 | lv3 | lv5 | due | hard
+  let progressSortMode = 'order';
+  let progressRenderLimit = PROGRESS_PAGE_STEP;
+  let progressLoadedItems = [];
+  let progressLoadToken = 0;
+
+  // Timers
   let audioTimeoutId = null;
   let autoNextTimeoutId = null;
   let settingsCloseTimer = null;
@@ -80,7 +93,7 @@
   let audioRequestToken = 0;
   let availableVoices = [];
 
-  // ================= TIỆN ÍCH DOM & AN TOÀN =================
+  // ================= TIỆN ÍCH DOM & CHUỖI =================
   const $ = (id) => document.getElementById(id);
 
   function escapeHtml(value) {
@@ -90,6 +103,14 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function stripAccents(str) {
+    return String(str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd');
   }
 
   function formatDateVi(ms) {
@@ -114,6 +135,28 @@
 
   function nowUnixSec() {
     return Math.floor(Date.now() / 1000);
+  }
+
+  function normalizeLevelNum(rawLv) {
+    const n = Math.floor(Number(rawLv) || 0);
+    if (n >= 5) return 5;
+    if (n === 4 || n === 3) return 3; // Bỏ số 4
+    if (n === 2) return 2;
+    if (n === 1) return 1;
+    return 0;
+  }
+
+  function nextLevelUp(lv) {
+    if (lv <= 0) return 1;
+    if (lv === 1) return 2;
+    if (lv === 2) return 3;
+    return 5; // Từ Lv3 nhảy thẳng lên Lv5 (bỏ 4)
+  }
+
+  function prevLevelDown(lv) {
+    if (lv >= 5) return 3; // Từ Lv5 tụt thẳng xuống Lv3 (bỏ 4)
+    if (lv === 3) return 2;
+    return 1; // Tối thiểu là Lv1, không về Lv0
   }
 
   function showToast(message, durationMs = 2400) {
@@ -145,9 +188,7 @@
     try {
       cloudAudio.pause();
       cloudAudio.currentTime = 0;
-    } catch (_) {
-      // Bỏ qua nếu audio chưa có src
-    }
+    } catch (_) {}
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -173,13 +214,12 @@
     overlay.classList.remove('correct', 'wrong');
   }
 
-  // ================= LƯU TRỮ SETTINGS & SM-2 (LOCALSTORAGE) =================
+  // ================= LƯU TRỮ SETTINGS & SM-2 (8 PHẦN TỬ: Lv0, Lv1, Lv2, Lv3, Lv5) =================
   function loadSettings() {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.settings);
       const parsed = raw ? JSON.parse(raw) : {};
       const merged = Object.assign({}, DEFAULT_SETTINGS, parsed && typeof parsed === 'object' ? parsed : {});
-      // Luôn ưu tiên URL mặc định đã gắn trong app.js để mở máy nào cũng tự đồng bộ
       if (DEFAULT_SYNC_URL) {
         merged.syncUrl = DEFAULT_SYNC_URL;
         merged.autoSync = true;
@@ -201,6 +241,7 @@
     }
   }
 
+  // Định dạng mỗi thẻ (8 phần tử): [lastRev, total, streak, interval, ease, level, lvlOk, hard]
   function sanitizeSrsEntry(val) {
     if (!Array.isArray(val) || val.length < 5) return null;
     const lastRev = Math.max(0, Math.floor(Number(val[0]) || 0));
@@ -208,12 +249,31 @@
     const streak = Math.max(0, Math.floor(Number(val[2]) || 0));
     const interval = Math.max(0, round2(Number(val[3]) || 0));
     const ease = Math.min(MAX_EASE, Math.max(MIN_EASE, round2(Number(val[4]) || DEFAULT_EASE)));
-    return [lastRev, total, streak, interval, ease];
+
+    let level = 0;
+    let lvlOk = 0;
+    let hard = 0;
+
+    if (val.length >= 8) {
+      level = normalizeLevelNum(val[5]);
+      lvlOk = Math.min(2, Math.max(0, Math.floor(Number(val[6]) || 0)));
+      hard = Number(val[7]) ? 1 : 0;
+    } else {
+      if (streak >= 2) {
+        level = 5; lvlOk = 0; hard = 0;
+      } else if (streak === 1) {
+        level = 2; lvlOk = 1; hard = 0;
+      } else if (total > 0) {
+        level = 1; lvlOk = 0; hard = 1;
+      }
+    }
+
+    return [lastRev, total, streak, interval, ease, level, lvlOk, hard];
   }
 
   function createEmptySrsState() {
     return {
-      version: 1,
+      version: 3,
       lastSyncServerTime: 0,
       dirtyDecks: {},
       decks: {}
@@ -283,10 +343,9 @@
     });
     const raw = localStorage.getItem(STORAGE_KEYS.srs) || '';
     const kb = (new Blob([raw]).size / 1024).toFixed(1);
-    el.textContent = `Đã lưu ${totalCards} thẻ • ${kb} KB / ~5 MB`;
+    el.textContent = `Đã lưu ${totalCards} bản ghi thẻ • ${kb} KB / ~5 MB`;
   }
 
-  // Trộn 2 map thẻ SM-2: thẻ nào có timestamp học mới hơn thì thắng
   function mergeDeckCardsIntoLocal(deckId, incomingCards, incomingUpdatedAt) {
     if (!srsState.decks[deckId]) {
       srsState.decks[deckId] = { updatedAt: 0, cards: {} };
@@ -312,35 +371,73 @@
     return changed;
   }
 
-  // ================= THUẬT TOÁN SM-2 =================
-  function getCardStatus(entry, nowSec) {
-    if (!entry) return 'new';
-    const dueAt = entry[0] + entry[3] * DAY_SEC;
-    return nowSec >= dueAt ? 'due' : 'learned';
+  // ================= HỆ THỐNG 5 MỨC (Lv0, Lv1, Lv2, Lv3, Lv5) + SM-2 =================
+  function getCardLevel(entry) {
+    return entry ? normalizeLevelNum(entry[5]) : 0;
+  }
+
+  function isCardDue(entry, nowSec) {
+    if (!entry || getCardLevel(entry) === 0) return false;
+    return nowSec >= entry[0] + entry[3] * DAY_SEC;
+  }
+
+  function isCardHard(entry) {
+    const lv = getCardLevel(entry);
+    return Boolean(entry && entry[7] === 1 && lv >= 1 && lv < MASTERED_LEVEL);
   }
 
   function getDeckStats(deck) {
     const cardsMap = getDeckCardsMap(deck.id);
     const total = Math.max(0, Number(deck.count) || 0);
     const nowSec = nowUnixSec();
+    const lv = { 0: 0, 1: 0, 2: 0, 3: 0, 5: 0 };
+    let tracked = 0;
+    let explicitNew = 0;
     let due = 0;
-    let learned = 0;
-    let seen = 0;
+    let hardCount = 0;
 
     Object.keys(cardsMap).forEach((cardKey) => {
       const entry = cardsMap[cardKey];
       if (!entry) return;
-      seen += 1;
-      if (getCardStatus(entry, nowSec) === 'due') {
-        due += 1;
+      tracked += 1;
+      const level = getCardLevel(entry);
+      lv[level] += 1;
+      if (level === 0) {
+        explicitNew += 1;
       } else {
-        learned += 1;
+        if (isCardDue(entry, nowSec)) due += 1;
+        if (isCardHard(entry)) hardCount += 1;
       }
     });
 
-    const newCount = Math.max(0, total - seen);
-    const pct = total > 0 ? Math.min(100, Math.round((learned / total) * 100)) : 0;
-    return { total, seen, due, learned, newCount, pct };
+    const unseen = Math.max(0, total - tracked);
+    lv[0] = unseen + explicitNew;
+    const learning = lv[1] + lv[2] + lv[3];
+    const mastered = lv[5];
+    const pct = total > 0 ? Math.min(100, Math.round((mastered / total) * 100)) : 0;
+
+    return {
+      total,
+      due,
+      hardCount,
+      newCount: lv[0],
+      learning,
+      mastered,
+      lv,
+      pct
+    };
+  }
+
+  function renderDistBarHtml(lvCounts, total) {
+    const denom = Math.max(1, Number(total) || 0);
+    const pct = (n) => (((Number(n) || 0) / denom) * 100).toFixed(2);
+    return `
+      <span class="lv-seg-5" style="width:${pct(lvCounts[5])}%" title="Đã thuộc (Lv5): ${lvCounts[5] || 0}"></span>
+      <span class="lv-seg-3" style="width:${pct(lvCounts[3])}%" title="Đang học Lv3: ${lvCounts[3] || 0}"></span>
+      <span class="lv-seg-2" style="width:${pct(lvCounts[2])}%" title="Đang học Lv2: ${lvCounts[2] || 0}"></span>
+      <span class="lv-seg-1" style="width:${pct(lvCounts[1])}%" title="Đang học Lv1: ${lvCounts[1] || 0}"></span>
+      <span class="lv-seg-0" style="width:${pct(lvCounts[0])}%" title="Từ mới (Lv0): ${lvCounts[0] || 0}"></span>
+    `;
   }
 
   function formatIntervalLabel(intervalDays) {
@@ -355,59 +452,157 @@
     return `${months} tháng`;
   }
 
+  function getLevelLabelShort(entry) {
+    const level = getCardLevel(entry);
+    if (level === 0) return 'Từ mới (Lv0)';
+    if (level === 5) return 'Đã thuộc (Lv5)';
+    const progress = entry && entry[6] > 0 ? ` ${entry[6]}/2` : '';
+    return `Lv${level}${progress}`;
+  }
+
   function recordSrsReview(deckId, cardKey, isCorrect, isRetryInSession) {
     if (!srsState.decks[deckId]) {
       srsState.decks[deckId] = { updatedAt: 0, cards: {} };
     }
     const cardsMap = srsState.decks[deckId].cards;
-    const prev = sanitizeSrsEntry(cardsMap[cardKey]) || [0, 0, 0, 0, DEFAULT_EASE];
+    const prev = sanitizeSrsEntry(cardsMap[cardKey]) || [0, 0, 0, 0, DEFAULT_EASE, 0, 0, 0];
     const nowSec = nowUnixSec();
 
     const total = prev[1] + 1;
     let streak = prev[2];
     let interval = prev[3];
     let ease = prev[4];
+    let level = normalizeLevelNum(prev[5]);
+    let lvlOk = prev[6];
+    let hard = prev[7];
 
     if (!isCorrect) {
+      // Sai: reset chuỗi SM-2, bật chế độ Khó, tụt Lv (tối thiểu Lv1, bỏ qua 4)
       streak = 0;
       interval = 0;
       ease = Math.max(MIN_EASE, round2(ease - 0.2));
+      lvlOk = 0;
+
+      if (level <= 1) {
+        level = 1;
+      } else if (hard === 1 || level >= 5) {
+        // Lv5 -> Lv3, Lv3 -> Lv2, Lv2 -> Lv1
+        level = prevLevelDown(level);
+      } else {
+        // Đang học thường mà sai -> tụt về Lv1
+        level = 1;
+      }
+      hard = 1;
     } else if (isRetryInSession) {
-      streak = 1;
+      // Sửa lại cuối vòng: giữ Lv hiện tại và hẹn ôn lại sau 12 giờ
+      streak = Math.max(1, streak);
       interval = 0.5;
+      if (level === 0) level = 1;
     } else {
+      // Trả lời đúng: cập nhật SM-2
       streak += 1;
       if (streak === 1) interval = 1;
       else if (streak === 2) interval = 3;
       else if (streak === 3) interval = 7;
       else interval = Math.min(365, Math.max(Math.ceil(interval + 1), Math.round(interval * ease)));
       ease = Math.min(MAX_EASE, round2(ease + 0.05));
+
+      if (level === 0) {
+        // Từ mới đúng lần 1 -> Lv2 (1/2)
+        level = 2;
+        lvlOk = 1;
+        hard = 0;
+      } else if (level < MASTERED_LEVEL) {
+        lvlOk += 1;
+        if (lvlOk >= 2) {
+          if (hard === 0) {
+            // Chế độ thường: đúng 2 lần -> thẳng Lv5 (Đã thuộc)
+            level = 5;
+            lvlOk = 0;
+            hard = 0;
+          } else {
+            // Chế độ Khó: đúng 2 lần lên 1 mức (Lv1 -> Lv2 -> Lv3 -> Lv5)
+            level = nextLevelUp(level);
+            lvlOk = 0;
+            if (level === 5) hard = 0;
+          }
+        }
+      }
     }
 
-    const updated = [nowSec, total, streak, interval, ease];
+    const updated = [nowSec, total, streak, interval, ease, level, lvlOk, hard];
     cardsMap[cardKey] = updated;
     const nowMs = Date.now();
     srsState.decks[deckId].updatedAt = nowMs;
     srsState.dirtyDecks[deckId] = nowMs;
 
     saveSrsState();
-    scheduleAutoSync(4000);
+    scheduleAutoSync(3500);
+    return updated;
+  }
+
+  // Nút chỉnh nhanh: targetLevel = 5 (Đã thuộc) | 1 (Đang học Lv1 - Khó) | 0 (Từ mới)
+  function setManualCardLevel(deckId, cardKey, targetLevel) {
+    if (!srsState.decks[deckId]) {
+      srsState.decks[deckId] = { updatedAt: 0, cards: {} };
+    }
+    const cardsMap = srsState.decks[deckId].cards;
+    const prev = sanitizeSrsEntry(cardsMap[cardKey]) || [0, 0, 0, 0, DEFAULT_EASE, 0, 0, 0];
+    const nowSec = nowUnixSec();
+
+    let updated;
+    if (targetLevel === 5) {
+      updated = [
+        nowSec,
+        Math.max(1, prev[1]),
+        Math.max(2, prev[2]),
+        Math.max(14, prev[3]),
+        prev[4] || DEFAULT_EASE,
+        5,
+        0,
+        0
+      ];
+    } else if (targetLevel === 1) {
+      updated = [
+        nowSec,
+        Math.max(1, prev[1]),
+        0,
+        0,
+        prev[4] || DEFAULT_EASE,
+        1,
+        0,
+        1
+      ];
+    } else {
+      updated = [nowSec, 0, 0, 0, DEFAULT_EASE, 0, 0, 0];
+    }
+
+    cardsMap[cardKey] = updated;
+    const nowMs = Date.now();
+    srsState.decks[deckId].updatedAt = nowMs;
+    srsState.dirtyDecks[deckId] = nowMs;
+
+    saveSrsState();
+    scheduleAutoSync(2500);
     return updated;
   }
 
   // ================= ĐỒNG BỘ GOOGLE SHEETS =================
   function setSyncIndicator(status, labelText) {
-    const dot = $('sync-dot');
-    const label = $('sync-label');
-    const settingsText = $('settings-sync-status');
+    const apply = (dotEl, labelEl) => {
+      if (dotEl) {
+        dotEl.className = 'sync-dot';
+        if (status && status !== 'idle') dotEl.classList.add(status);
+      }
+      if (labelEl && labelText) {
+        labelEl.textContent = labelText;
+      }
+    };
 
-    if (dot) {
-      dot.className = 'sync-dot';
-      if (status && status !== 'idle') dot.classList.add(status);
-    }
-    if (label && labelText) {
-      label.textContent = labelText;
-    }
+    apply($('sync-dot'), $('sync-label'));
+    apply($('progress-sync-dot'), $('progress-sync-label'));
+
+    const settingsText = $('settings-sync-status');
     if (settingsText && labelText) {
       settingsText.textContent = labelText;
       settingsText.className = 'font-semibold';
@@ -475,7 +670,6 @@
           }
         });
 
-        // Dùng text/plain để né CORS preflight OPTIONS trên Google Apps Script
         const response = await fetch(urlStr, {
           method: 'POST',
           redirect: 'follow',
@@ -534,8 +728,9 @@
       const dirtyLeft = hasPendingDirtyDecks();
       setSyncIndicator('synced', dirtyLeft ? 'Còn dữ liệu chờ...' : `Đã đồng bộ ${timeStr}`);
 
-      if (anyMerged && !$('lobby-screen').classList.contains('hidden')) {
-        handleSearchAndSort();
+      if (anyMerged) {
+        if (!$('lobby-screen').classList.contains('hidden')) handleSearchAndSort();
+        if (!$('progress-screen').classList.contains('hidden')) renderProgressView();
       }
       if (showToastMsg) {
         showToast(anyMerged ? 'Đồng bộ xong & đã cập nhật tiến độ mới!' : 'Tiến độ đã ở bản mới nhất.');
@@ -621,7 +816,6 @@
     }
   }
 
-  // Backup Export / Import JSON tiến độ
   function exportProgressBackup() {
     const payload = JSON.stringify(srsState, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
@@ -655,6 +849,7 @@
         });
         saveSrsState();
         if (!$('lobby-screen').classList.contains('hidden')) handleSearchAndSort();
+        if (!$('progress-screen').classList.contains('hidden')) renderProgressView();
         showToast(`Đã trộn backup (${mergedCount} bài có cập nhật mới).`);
         scheduleAutoSync(1000);
       } catch (err) {
@@ -666,19 +861,30 @@
     reader.readAsText(file, 'utf-8');
   }
 
-  // ================= ĐIỀU HƯỚNG LOBBY / QUIZ =================
+  // ================= ĐIỀU HƯỚNG 3 MÀN HÌNH =================
   const lobbyScreen = $('lobby-screen');
+  const progressScreen = $('progress-screen');
   const quizScreen = $('quiz-screen');
+
+  function showOnlyScreen(target) {
+    [lobbyScreen, progressScreen, quizScreen].forEach((scr) => {
+      if (!scr) return;
+      if (scr === target) {
+        scr.classList.remove('hidden');
+        scr.classList.add('flex');
+      } else {
+        scr.classList.add('hidden');
+        scr.classList.remove('flex');
+      }
+    });
+  }
 
   function showLobby() {
     clearQuizTimers();
     stopAllAudio();
     hideAnswerOverlay();
 
-    quizScreen.classList.add('hidden');
-    quizScreen.classList.remove('flex');
-    lobbyScreen.classList.remove('hidden');
-    lobbyScreen.classList.add('flex');
+    showOnlyScreen(lobbyScreen);
 
     currentDeckMeta = null;
     fullDeck = [];
@@ -714,10 +920,7 @@
     isSessionFinished = false;
     updateResetDeckButtonState();
 
-    lobbyScreen.classList.add('hidden');
-    lobbyScreen.classList.remove('flex');
-    quizScreen.classList.remove('hidden');
-    quizScreen.classList.add('flex');
+    showOnlyScreen(quizScreen);
 
     $('quiz-card-box').classList.remove('hidden');
     $('quiz-card-box').scrollTop = 0;
@@ -730,16 +933,330 @@
     $('q-kanji').classList.add('hidden');
     $('options-container').innerHTML = '';
 
-    loadDeck(deckMeta);
+    loadDeckForQuiz(deckMeta);
   }
 
   function updateResetDeckButtonState() {
     const btn = $('btn-reset-deck-progress');
-    if (!btn) return;
-    btn.disabled = !currentDeckMeta;
+    if (btn) btn.disabled = !currentDeckMeta;
   }
 
-  // ================= NẠP DANH SÁCH BÀI & LỌC THEO THƯ MỤC =================
+  // ================= NẠP FILE BÀI HỌC (DÙNG CHUNG & CACHE) =================
+  function normalizeCard(rawCard, idx) {
+    const idRaw = rawCard && rawCard.id !== undefined && rawCard.id !== null && rawCard.id !== ''
+      ? rawCard.id
+      : idx + 1;
+    const hira = rawCard.hira_kata ?? rawCard.front ?? rawCard.term ?? rawCard.question ?? '';
+    const kanji = rawCard.kanji ?? '';
+    const meaning = rawCard.meaning ?? rawCard.back ?? rawCard.definition ?? rawCard.answer ?? '';
+    return {
+      cardKey: String(idRaw),
+      hira_kata: String(hira).trim(),
+      kanji: String(kanji).trim(),
+      meaning: String(meaning).replace(/\\n/g, '\n').trim()
+    };
+  }
+
+  async function fetchDeckCards(deckMeta, { forceRefresh = false } = {}) {
+    if (!forceRefresh && deckCardsCache.has(deckMeta.id)) {
+      return deckCardsCache.get(deckMeta.id);
+    }
+    const encodedUrl = encodeFilePath(deckMeta.file);
+    const response = await fetch(`${encodedUrl}?t=${Date.now()}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const rawData = await response.json();
+    const rawList = Array.isArray(rawData)
+      ? rawData
+      : (rawData && Array.isArray(rawData.cards) ? rawData.cards : []);
+    const normalized = rawList.map((card, idx) => normalizeCard(card, idx));
+    deckCardsCache.set(deckMeta.id, normalized);
+    return normalized;
+  }
+
+  // ================= MÀN HÌNH TIẾN ĐỘ TỪ VỰNG =================
+  function populateProgressDeckSelect(selectedId) {
+    const sel = $('progress-deck-select');
+    if (!sel) return;
+
+    const validDecks = globalDecks.filter((d) => !d.error);
+    let html = `<option value="__ALL_DECKS__">📚 Tất cả bài (${validDecks.length} bài)</option>`;
+
+    if (globalGroups.length > 1) {
+      globalGroups.forEach((grp) => {
+        const gDecks = validDecks.filter((d) => d.groupPath === grp.path);
+        if (gDecks.length === 0) return;
+        html += `<optgroup label="${escapeHtml(grp.name)}">`;
+        gDecks.forEach((d) => {
+          html += `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} (${d.count} từ)</option>`;
+        });
+        html += '</optgroup>';
+      });
+    } else {
+      validDecks.forEach((d) => {
+        html += `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} (${d.count} từ)</option>`;
+      });
+    }
+
+    sel.innerHTML = html;
+
+    if (selectedId && (selectedId === '__ALL_DECKS__' || validDecks.some((d) => d.id === selectedId))) {
+      sel.value = selectedId;
+    } else if (validDecks.length > 0) {
+      sel.value = validDecks[0].id;
+    } else {
+      sel.value = '__ALL_DECKS__';
+    }
+    progressSelectedDeckId = sel.value;
+  }
+
+  async function openProgressScreen(deckId = null, returnTo = 'lobby') {
+    if (globalDecks.length === 0) {
+      showToast('Chưa có danh sách bài học để xem tiến độ.');
+      return;
+    }
+    clearQuizTimers();
+    stopAllAudio();
+    hideAnswerOverlay();
+
+    progressReturnTo = returnTo;
+    progressActiveFilter = 'all';
+    progressRenderLimit = PROGRESS_PAGE_STEP;
+    $('progress-search').value = '';
+    $('progress-clear-search').classList.add('hidden');
+
+    const initialDeck = deckId || (currentDeckMeta ? currentDeckMeta.id : (globalDecks[0] && globalDecks[0].id));
+    populateProgressDeckSelect(initialDeck);
+
+    showOnlyScreen(progressScreen);
+    $('progress-list-scroll').scrollTop = 0;
+
+    await loadProgressDeckData(progressSelectedDeckId);
+  }
+
+  function closeProgressScreen() {
+    stopAllAudio();
+    if (progressReturnTo === 'quiz' && currentDeckMeta) {
+      showOnlyScreen(quizScreen);
+      updateCurrentQuizSrsBadge();
+    } else {
+      showLobby();
+    }
+  }
+
+  async function loadProgressDeckData(targetId) {
+    const token = ++progressLoadToken;
+    const container = $('progress-list-container');
+    $('progress-load-more-wrap').classList.add('hidden');
+    container.innerHTML = '<p class="text-gray-400 text-center py-8 text-sm col-span-full">Đang nạp danh sách từ vựng...</p>';
+    $('progress-summary-text').textContent = 'Đang tải...';
+
+    const validDecks = globalDecks.filter((d) => !d.error);
+    const targets = targetId === '__ALL_DECKS__'
+      ? validDecks
+      : validDecks.filter((d) => d.id === targetId);
+
+    const items = [];
+    const batchSize = 8;
+
+    try {
+      for (let i = 0; i < targets.length; i += batchSize) {
+        if (token !== progressLoadToken) return;
+        const batch = targets.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map(async (d) => {
+            try {
+              const cards = await fetchDeckCards(d);
+              return { deck: d, cards };
+            } catch (_) {
+              return { deck: d, cards: [] };
+            }
+          })
+        );
+        results.forEach(({ deck, cards }) => {
+          cards.forEach((c) => {
+            items.push({
+              deckId: deck.id,
+              deckName: deck.name,
+              cardKey: c.cardKey,
+              hira_kata: c.hira_kata,
+              kanji: c.kanji,
+              meaning: c.meaning,
+              meaningLower: c.meaning.toLowerCase(),
+              meaningPlain: stripAccents(c.meaning),
+              hiraLower: c.hira_kata.toLowerCase(),
+              kanjiLower: c.kanji.toLowerCase(),
+              orderIdx: items.length
+            });
+          });
+        });
+      }
+    } catch (err) {
+      if (token !== progressLoadToken) return;
+      container.innerHTML = `<p class="text-red-400 text-center py-8 text-sm col-span-full">Lỗi tải dữ liệu: ${escapeHtml(err.message || err)}</p>`;
+      return;
+    }
+
+    if (token !== progressLoadToken) return;
+    progressLoadedItems = items;
+    progressRenderLimit = PROGRESS_PAGE_STEP;
+    renderProgressView();
+  }
+
+  function renderProgressView() {
+    const queryRaw = ($('progress-search').value || '').trim().toLowerCase();
+    const queryPlain = stripAccents(queryRaw);
+    const nowSec = nowUnixSec();
+
+    const searchMatched = progressLoadedItems.filter((item) => {
+      if (!queryRaw) return true;
+      return (
+        item.hiraLower.includes(queryRaw) ||
+        item.kanjiLower.includes(queryRaw) ||
+        item.meaningLower.includes(queryRaw) ||
+        item.meaningPlain.includes(queryPlain)
+      );
+    });
+
+    const counts = {
+      all: searchMatched.length,
+      lv: { 0: 0, 1: 0, 2: 0, 3: 0, 5: 0 },
+      due: 0,
+      hard: 0
+    };
+
+    const enriched = searchMatched.map((item) => {
+      const entry = getDeckCardsMap(item.deckId)[item.cardKey] || null;
+      const level = getCardLevel(entry);
+      const due = isCardDue(entry, nowSec);
+      const hard = isCardHard(entry);
+
+      counts.lv[level] += 1;
+      if (due) counts.due += 1;
+      if (hard) counts.hard += 1;
+
+      return { item, entry, level, due, hard };
+    });
+
+    const pctMastered = counts.all > 0 ? Math.round((counts.lv[5] / counts.all) * 100) : 0;
+    const scopeLabel = progressSelectedDeckId === '__ALL_DECKS__' ? 'tất cả bài' : 'bài này';
+    $('progress-summary-text').textContent = `${counts.all} từ (${scopeLabel}) • Đã thuộc ${counts.lv[5]} (${pctMastered}%) • Đến hạn ${counts.due}`;
+    $('progress-dist-bar').innerHTML = renderDistBarHtml(counts.lv, counts.all);
+
+    const chipsDef = [
+      ['all', `Tất cả (${counts.all})`],
+      ['lv0', `Từ mới (${counts.lv[0]})`],
+      ['lv1', `Lv1 (${counts.lv[1]})`],
+      ['lv2', `Lv2 (${counts.lv[2]})`],
+      ['lv3', `Lv3 (${counts.lv[3]})`],
+      ['lv5', `Đã thuộc (${counts.lv[5]})`],
+      ['due', `Đến hạn (${counts.due})`],
+      ['hard', `Khó (${counts.hard})`]
+    ];
+    const chipsBar = $('progress-level-chips');
+    chipsBar.innerHTML = chipsDef.map(([key, label]) => `
+      <button type="button" class="group-chip ${progressActiveFilter === key ? 'active' : ''}" data-filter="${key}">${label}</button>
+    `).join('');
+
+    const filtered = enriched.filter((x) => {
+      if (progressActiveFilter === 'all') return true;
+      if (progressActiveFilter === 'due') return x.due;
+      if (progressActiveFilter === 'hard') return x.hard;
+      if (progressActiveFilter.startsWith('lv')) {
+        return x.level === normalizeLevelNum(progressActiveFilter.slice(2));
+      }
+      return true;
+    });
+
+    const sortMode = progressSortMode;
+    if (sortMode === 'lv-asc') {
+      filtered.sort((a, b) => (a.level - b.level) || ((a.entry ? a.entry[6] : 0) - (b.entry ? b.entry[6] : 0)) || (a.item.orderIdx - b.item.orderIdx));
+    } else if (sortMode === 'lv-desc') {
+      filtered.sort((a, b) => (b.level - a.level) || ((b.entry ? b.entry[6] : 0) - (a.entry ? a.entry[6] : 0)) || (a.item.orderIdx - b.item.orderIdx));
+    } else if (sortMode === 'due') {
+      const rank = (x) => (x.due ? 0 : (x.level >= 1 && x.level < MASTERED_LEVEL ? 1 : (x.level === 0 ? 2 : 3)));
+      filtered.sort((a, b) => (rank(a) - rank(b)) || (a.level - b.level));
+    } else if (sortMode === 'hard') {
+      filtered.sort((a, b) => (Number(b.hard) - Number(a.hard)) || (a.level - b.level) || (Number(b.due) - Number(a.due)));
+    } else if (sortMode === 'recent') {
+      filtered.sort((a, b) => ((b.entry ? b.entry[0] : 0) - (a.entry ? a.entry[0] : 0)) || (a.item.orderIdx - b.item.orderIdx));
+    } else {
+      filtered.sort((a, b) => a.item.orderIdx - b.item.orderIdx);
+    }
+
+    const container = $('progress-list-container');
+    const loadMoreWrap = $('progress-load-more-wrap');
+    const loadMoreBtn = $('btn-progress-load-more');
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<p class="text-gray-500 text-center py-8 text-sm italic col-span-full">Không có từ nào khớp bộ lọc hiện tại.</p>';
+      loadMoreWrap.classList.add('hidden');
+      return;
+    }
+
+    const slice = filtered.slice(0, progressRenderLimit);
+    const showDeckName = progressSelectedDeckId === '__ALL_DECKS__';
+
+    container.innerHTML = slice.map(({ item, entry, level, due, hard }) => {
+      let scheduleText = 'Chưa học';
+      if (entry && level >= 1) {
+        const dueAt = entry[0] + entry[3] * DAY_SEC;
+        if (entry[3] <= 0) scheduleText = 'Ôn ngay';
+        else if (nowSec >= dueAt) scheduleText = 'Đến hạn ôn';
+        else scheduleText = `Ôn sau ${formatIntervalLabel((dueAt - nowSec) / DAY_SEC)}`;
+      }
+
+      const progressBadgeText = getLevelLabelShort(entry);
+      const countTries = entry ? `${entry[1]} lượt` : '';
+      const deckBadge = showDeckName
+        ? `<span class="text-[10px] text-gray-500 bg-[#252529] px-1.5 py-0.5 rounded truncate max-w-[140px]">${escapeHtml(item.deckName)}</span>`
+        : '';
+
+      return `
+        <div class="word-progress-card lv-border-${level}" data-deck-id="${escapeHtml(item.deckId)}" data-card-key="${escapeHtml(item.cardKey)}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
+                <span class="text-[16px] font-bold text-white break-words">${escapeHtml(item.hira_kata || item.kanji)}</span>
+                ${item.kanji && item.kanji !== item.hira_kata ? `<span class="text-[13px] text-gray-300 break-words">${escapeHtml(item.kanji)}</span>` : ''}
+              </div>
+              <div class="text-[12.5px] text-gray-300 mt-0.5 whitespace-pre-wrap break-words leading-snug">${escapeHtml(item.meaning)}</div>
+            </div>
+            <button type="button" class="btn-word-audio w-8 h-8 rounded-full bg-[#26262b] hover:bg-[#32343d] border border-[#3a3a40] text-gray-200 flex items-center justify-center shrink-0 transition" data-speak="${escapeHtml(item.hira_kata || item.kanji)}" title="Nghe phát âm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+            <span class="srs-badge lv-${level}">${escapeHtml(progressBadgeText)}</span>
+            ${hard ? '<span class="srs-badge srs-hard">Khó</span>' : ''}
+            ${due && level >= 1 ? '<span class="srs-badge srs-due">Đến hạn</span>' : ''}
+            ${deckBadge}
+            <span class="text-gray-500 ml-auto">${escapeHtml(scheduleText)}${countTries ? ` • ${countTries}` : ''}</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 pt-1 border-t border-[#26262b]">
+            <span class="text-[10.5px] text-gray-500 mr-auto">Đặt nhanh:</span>
+            <button type="button" class="word-action-btn set-mastered ${level === 5 ? 'is-current' : ''}" data-set-lv="5">Đã thuộc</button>
+            <button type="button" class="word-action-btn set-lv1 ${level === 1 ? 'is-current' : ''}" data-set-lv="1">Lv1</button>
+            <button type="button" class="word-action-btn set-new ${level === 0 ? 'is-current' : ''}" data-set-lv="0">Từ mới</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const remaining = filtered.length - slice.length;
+    if (remaining > 0) {
+      loadMoreBtn.textContent = `Xem thêm ${Math.min(remaining, PROGRESS_PAGE_STEP)} từ (còn ${remaining})`;
+      loadMoreWrap.classList.remove('hidden');
+    } else {
+      loadMoreWrap.classList.add('hidden');
+    }
+  }
+
+  // ================= NẠP DANH SÁCH BÀI & LỌC THƯ MỤC (LOBBY) =================
   function normalizeLegacyList(list) {
     const groupsMap = {};
     const decks = list.map((item) => {
@@ -845,12 +1362,14 @@
     if (!summaryEl) return;
     let totalCards = 0;
     let totalDue = 0;
+    let totalMastered = 0;
     globalDecks.forEach((d) => {
       const st = getDeckStats(d);
       totalCards += st.total;
       totalDue += st.due;
+      totalMastered += st.mastered;
     });
-    summaryEl.textContent = `${globalGroups.length} nhóm • ${globalDecks.length} bài • ${totalCards} thẻ • Cần ôn ${totalDue}`;
+    summaryEl.textContent = `${globalDecks.length} bài • ${totalCards} từ • Thuộc ${totalMastered} • Ôn ${totalDue}`;
   }
 
   function sortDeckList(list, sortType) {
@@ -873,18 +1392,20 @@
 
   function createDeckCardElement(deck, showGroupTag) {
     const st = deck._stats || getDeckStats(deck);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'deck-card';
-    if (deck.error) btn.style.borderColor = 'rgba(248, 113, 113, 0.5)';
+    const card = document.createElement('div');
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.className = 'deck-card';
+    if (deck.error) card.style.borderColor = 'rgba(248, 113, 113, 0.5)';
 
     const badges = [];
     if (deck.error) {
       badges.push('<span class="srs-badge srs-due">Lỗi JSON</span>');
     } else {
       if (st.due > 0) badges.push(`<span class="srs-badge srs-due">Cần ôn ${st.due}</span>`);
-      if (st.newCount > 0) badges.push(`<span class="srs-badge srs-new">Mới ${st.newCount}</span>`);
-      if (st.learned > 0) badges.push(`<span class="srs-badge srs-learned">Đã nhớ ${st.learned}</span>`);
+      if (st.learning > 0) badges.push(`<span class="srs-badge lv-2">Đang học ${st.learning}</span>`);
+      if (st.newCount > 0) badges.push(`<span class="srs-badge lv-0">Mới ${st.newCount}</span>`);
+      if (st.mastered > 0) badges.push(`<span class="srs-badge lv-5">Thuộc ${st.mastered}</span>`);
     }
 
     const groupHint = showGroupTag && deck.group
@@ -893,7 +1414,7 @@
 
     const dateLabel = formatDateVi(deck.mtime);
 
-    btn.innerHTML = `
+    card.innerHTML = `
       <div class="flex justify-between items-start gap-2 w-full">
         <div class="min-w-0">
           <div class="text-lg font-bold text-gray-100 leading-snug break-words">${escapeHtml(deck.name)}</div>
@@ -902,23 +1423,38 @@
         <span class="text-[#14d45e] text-sm font-bold shrink-0 mt-0.5">Học ➔</span>
       </div>
       <div class="flex flex-wrap gap-1.5 items-center w-full">${badges.join('')}</div>
-      <div class="deck-progress-track">
-        <div class="deck-progress-fill" style="width:${st.pct}%"></div>
-      </div>
-      <div class="flex justify-between items-center text-[11px] text-gray-500 w-full">
-        <span>${st.total} thẻ • ${st.pct}% đang nhớ</span>
-        <span>${dateLabel}</span>
+      <div class="lv-dist-bar">${renderDistBarHtml(st.lv, st.total)}</div>
+      <div class="flex justify-between items-center text-[11px] text-gray-500 w-full gap-2">
+        <span>${st.total} từ • ${st.pct}% thuộc${dateLabel ? ` • ${dateLabel}` : ''}</span>
+        ${deck.error ? '' : '<button type="button" class="btn-deck-words shrink-0">Xem từ</button>'}
       </div>
     `;
 
-    btn.addEventListener('click', () => {
+    const wordsBtn = card.querySelector('.btn-deck-words');
+    if (wordsBtn) {
+      wordsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openProgressScreen(deck.id, 'lobby');
+      });
+    }
+
+    const openQuiz = () => {
       if (deck.error) {
         showToast('File JSON của bài này bị lỗi cú pháp, hãy kiểm tra lại!');
         return;
       }
       showQuiz(deck);
+    };
+
+    card.addEventListener('click', openQuiz);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openQuiz();
+      }
     });
-    return btn;
+
+    return card;
   }
 
   function handleSearchAndSort() {
@@ -955,7 +1491,7 @@
         header.className = 'group-section-title';
         header.innerHTML = `
           <span>📁 ${escapeHtml(grp.name)}</span>
-          <span class="text-[11px] normal-case text-gray-500">${sortedGroupDecks.length} bài • ${totalCardsInGrp} thẻ${totalDueInGrp > 0 ? ` • Cần ôn ${totalDueInGrp}` : ''}</span>
+          <span class="text-[11px] normal-case text-gray-500 shrink-0">${sortedGroupDecks.length} bài • ${totalCardsInGrp} từ${totalDueInGrp > 0 ? ` • Ôn ${totalDueInGrp}` : ''}</span>
         `;
         container.appendChild(header);
 
@@ -972,37 +1508,14 @@
   }
 
   // ================= NẠP BÀI HỌC & XỬ LÝ PHẦN QUIZ =================
-  function normalizeCard(rawCard, idx) {
-    const idRaw = rawCard && rawCard.id !== undefined && rawCard.id !== null && rawCard.id !== ''
-      ? rawCard.id
-      : idx + 1;
-    const hira = rawCard.hira_kata ?? rawCard.front ?? rawCard.term ?? rawCard.question ?? '';
-    const kanji = rawCard.kanji ?? '';
-    const meaning = rawCard.meaning ?? rawCard.back ?? rawCard.definition ?? rawCard.answer ?? '';
-    return {
-      cardKey: String(idRaw),
-      hira_kata: String(hira).trim(),
-      kanji: String(kanji).trim(),
-      meaning: String(meaning).replace(/\\n/g, '\n').trim()
-    };
-  }
-
-  async function loadDeck(deckMeta) {
+  async function loadDeckForQuiz(deckMeta) {
     try {
-      const encodedUrl = encodeFilePath(deckMeta.file);
-      const response = await fetch(`${encodedUrl}?t=${Date.now()}`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const rawData = await response.json();
-      const rawList = Array.isArray(rawData)
-        ? rawData
-        : (rawData && Array.isArray(rawData.cards) ? rawData.cards : []);
-
-      if (rawList.length < 4) {
+      const list = await fetchDeckCards(deckMeta);
+      if (list.length < 4) {
         $('q-hira').textContent = 'Cần ít nhất 4 thẻ trong bài!';
         return;
       }
-
-      fullDeck = rawList.map((card, idx) => normalizeCard(card, idx));
+      fullDeck = list;
       startSession();
     } catch (err) {
       const isFileProto = location.protocol === 'file:';
@@ -1036,38 +1549,54 @@
 
     const dueCards = [];
     const newCards = [];
-    const futureCards = [];
+    const learningFuture = [];
+    const masteredFuture = [];
 
     fullDeck.forEach((card) => {
       const entry = cardsMap[card.cardKey];
-      if (!entry) {
+      const level = getCardLevel(entry);
+      if (!entry || level === 0) {
         newCards.push(card);
       } else {
         const dueAt = entry[0] + entry[3] * DAY_SEC;
         if (nowSec >= dueAt) {
-          dueCards.push({ card, overdue: nowSec - dueAt, ease: entry[4], streak: entry[2] });
+          dueCards.push({ card, overdue: nowSec - dueAt, ease: entry[4], level, hard: entry[7] });
+        } else if (level < MASTERED_LEVEL) {
+          learningFuture.push({ card, dueAt, level });
         } else {
-          futureCards.push({ card, dueAt });
+          masteredFuture.push({ card, dueAt });
         }
       }
     });
 
-    dueCards.sort((a, b) => (a.streak - b.streak) || (a.ease - b.ease) || (b.overdue - a.overdue));
-    futureCards.sort((a, b) => a.dueAt - b.dueAt);
+    dueCards.sort((a, b) => (a.level - b.level) || (b.hard - a.hard) || (a.ease - b.ease) || (b.overdue - a.overdue));
+    learningFuture.sort((a, b) => (a.level - b.level) || (a.dueAt - b.dueAt));
+    masteredFuture.sort((a, b) => a.dueAt - b.dueAt);
 
     const dueSorted = dueCards.map((x) => x.card);
     const newShuffled = shuffleArray(newCards);
-    const futureSorted = futureCards.map((x) => x.card);
+    const learningSorted = learningFuture.map((x) => x.card);
+    const masteredSorted = masteredFuture.map((x) => x.card);
 
     if (mode === 'due-only') {
       if (dueSorted.length > 0) return dueSorted.slice(0, limit);
-      showToast('Không có thẻ đến hạn — chuyển sang học thẻ mới/ôn sớm.');
+      showToast('Không có từ đến hạn — chuyển sang lộ trình SM-2.');
+    } else if (mode === 'learning-only') {
+      const dueLearning = dueCards.filter((x) => x.level < MASTERED_LEVEL).map((x) => x.card);
+      const pool = dueLearning.concat(learningSorted);
+      if (pool.length > 0) return pool.slice(0, limit);
+      showToast('Chưa có từ đang học (Lv1–Lv3) — chuyển sang lộ trình SM-2.');
     } else if (mode === 'new-only') {
       if (newShuffled.length > 0) return newShuffled.slice(0, limit);
-      showToast('Đã học hết thẻ mới — chuyển sang ôn SM-2.');
+      showToast('Đã học hết từ mới — chuyển sang lộ trình SM-2.');
+    } else if (mode === 'mastered-only') {
+      const dueMastered = dueCards.filter((x) => x.level === MASTERED_LEVEL).map((x) => x.card);
+      const pool = dueMastered.concat(masteredSorted);
+      if (pool.length > 0) return pool.slice(0, limit);
+      showToast('Chưa có từ đã thuộc (Lv5) — chuyển sang lộ trình SM-2.');
     }
 
-    return dueSorted.concat(newShuffled, futureSorted).slice(0, limit);
+    return dueSorted.concat(newShuffled, learningSorted, masteredSorted).slice(0, limit);
   }
 
   function startSession() {
@@ -1127,6 +1656,25 @@
     $('progress-bar').style.width = `${pct}%`;
   }
 
+  function updateCurrentQuizSrsBadge() {
+    const currentCard = flashcards[currentIndex];
+    const tagEl = $('q-srs-tag');
+    if (!currentCard || !tagEl) return;
+
+    const entry = currentDeckMeta ? getDeckCardsMap(currentDeckMeta.id)[currentCard.cardKey] : null;
+    if (failedInSession.has(currentCard.cardKey)) {
+      tagEl.className = 'srs-badge lv-1 shrink-0';
+      tagEl.textContent = 'Lặp lại';
+      return;
+    }
+
+    const level = getCardLevel(entry);
+    const label = getLevelLabelShort(entry);
+    const hardSuffix = isCardHard(entry) ? ' • Khó' : '';
+    tagEl.className = `srs-badge lv-${level} shrink-0`;
+    tagEl.textContent = `${label}${hardSuffix}`;
+  }
+
   function renderQuestion() {
     if (flashcards.length === 0) return;
     clearQuizTimers();
@@ -1148,21 +1696,7 @@
       kanjiEl.classList.add('hidden');
     }
 
-    const tagEl = $('q-srs-tag');
-    const entry = currentDeckMeta ? getDeckCardsMap(currentDeckMeta.id)[currentCard.cardKey] : null;
-    if (failedInSession.has(currentCard.cardKey)) {
-      tagEl.className = 'srs-badge srs-due shrink-0';
-      tagEl.textContent = 'Lặp lại';
-    } else if (!entry) {
-      tagEl.className = 'srs-badge srs-new shrink-0';
-      tagEl.textContent = 'Mới';
-    } else if (getCardStatus(entry, nowUnixSec()) === 'due') {
-      tagEl.className = 'srs-badge srs-due shrink-0';
-      tagEl.textContent = entry[2] === 0 ? 'Hay sai' : 'Đến hạn';
-    } else {
-      tagEl.className = 'srs-badge srs-learned shrink-0';
-      tagEl.textContent = `Chuỗi ${entry[2]}`;
-    }
+    updateCurrentQuizSrsBadge();
 
     $('card-counter').textContent = String(Math.min(correctAnswersCount + 1, totalInitialCards));
     $('card-total').textContent = String(totalInitialCards);
@@ -1226,10 +1760,12 @@
 
       if (currentDeckMeta) {
         const updated = recordSrsReview(currentDeckMeta.id, currentCard.cardKey, true, isRetry);
+        const lvText = getLevelLabelShort(updated);
+        const hardNote = isCardHard(updated) ? ' (Khó)' : '';
         showAnswerOverlay(
           true,
           isRetry ? 'Đã sửa đúng!' : 'Chính xác!',
-          `Ôn lại sau ${formatIntervalLabel(updated[3])} • Chuỗi: ${updated[2]}`
+          `${lvText}${hardNote} • Ôn sau ${formatIntervalLabel(updated[3])}`
         );
       } else {
         showAnswerOverlay(true, 'Chính xác!', 'Tiếp tục câu tiếp theo.');
@@ -1239,19 +1775,20 @@
       failedInSession.add(currentCard.cardKey);
       flashcards.push(currentCard);
 
-      const hintPrefix = correctOptionNum ? `Đáp án đúng: số ${correctOptionNum}` : 'Xem đáp án xanh bên dưới';
+      const hintPrefix = correctOptionNum ? `Đáp án số ${correctOptionNum}` : 'Xem đáp án xanh';
       if (currentDeckMeta) {
         const updated = recordSrsReview(currentDeckMeta.id, currentCard.cardKey, false, false);
         showAnswerOverlay(
           false,
           'Chưa đúng!',
-          `${hintPrefix} • lặp lại cuối vòng (Ease ${updated[4]})`
+          `${hintPrefix} • Về Lv${getCardLevel(updated)} (Khó), lặp lại cuối vòng`
         );
       } else {
         showAnswerOverlay(false, 'Chưa đúng!', `${hintPrefix} • lặp lại cuối vòng`);
       }
     }
 
+    updateCurrentQuizSrsBadge();
     updateQuizProgressBar();
 
     if (settings.autoAns) {
@@ -1479,8 +2016,7 @@
 
     const selected = settings.voice || 'api-ja';
     if (selected.startsWith('api-')) {
-      const apiLang = selected.slice(4);
-      playCloudAudio(text, apiLang, token);
+      playCloudAudio(text, selected.slice(4), token);
     } else if (selected.startsWith('sys:')) {
       const voice = availableVoices.find((v) => getVoiceStableKey(v) === selected);
       if (voice && 'speechSynthesis' in window) {
@@ -1502,26 +2038,20 @@
   }
   window.playQuestionAudio = playQuestionAudio;
 
-  // ================= SETTINGS UI & LƯU FONT / CẤU HÌNH =================
+  // ================= SETTINGS UI & TYPOGRAPHY =================
   function applyTypographySettings() {
     const root = document.documentElement;
-
     const applyOrClear = (cssVar, val, suffix = '') => {
-      if (val === null || val === undefined || val === '') {
-        root.style.removeProperty(cssVar);
-      } else {
-        root.style.setProperty(cssVar, `${val}${suffix}`);
-      }
+      if (val === null || val === undefined || val === '') root.style.removeProperty(cssVar);
+      else root.style.setProperty(cssVar, `${val}${suffix}`);
     };
 
     applyOrClear('--fs-hira', settings.fsHira, 'px');
     applyOrClear('--ff-hira', settings.ffHira);
     applyOrClear('--fw-hira', settings.fwHira);
-
     applyOrClear('--fs-kanji', settings.fsKanji, 'px');
     applyOrClear('--ff-kanji', settings.ffKanji);
     applyOrClear('--fw-kanji', settings.fwKanji);
-
     applyOrClear('--fs-mean', settings.fsMean, 'px');
     applyOrClear('--ff-mean', settings.ffMean);
 
@@ -1627,9 +2157,7 @@
       cardSepGroup.classList.toggle('opacity-40', isQuizz);
       cardSepGroup.classList.toggle('pointer-events-none', isQuizz);
     }
-    if (hint) {
-      hint.classList.toggle('hidden', !isQuizz);
-    }
+    if (hint) hint.classList.toggle('hidden', !isQuizz);
     if (textarea) {
       textarea.placeholder = isQuizz
         ? 'さきます\n咲きます\t[Tự đt] nở (hoa)\nかわります\n変わります\t[Tự đt] thay đổi, đổi'
@@ -1639,9 +2167,7 @@
 
   function splitParenTerm(termRaw) {
     const match = termRaw.match(/^([^\(（]*?)\s*[\(（]([^\)）]+)[\)）]\s*$/);
-    if (match) {
-      return { hira: match[1].trim(), kanji: match[2].trim() };
-    }
+    if (match) return { hira: match[1].trim(), kanji: match[2].trim() };
     return { hira: termRaw, kanji: '' };
   }
 
@@ -1657,12 +2183,10 @@
   function parseQuizzText(text) {
     const lines = text.split('\n');
     const cards = [];
-    let buffer = []; // Các dòng không chứa Tab (từ dòng trên hoặc nghĩa dòng phụ)
+    let buffer = [];
 
     lines.forEach((rawLine) => {
       const trimmed = rawLine.trim();
-
-      // Dòng trống: nếu đã có thẻ trước, đẩy các dòng đệm vào nghĩa thẻ trước rồi tách thẻ mới
       if (!trimmed) {
         if (buffer.length > 0 && cards.length > 0) {
           cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
@@ -1680,20 +2204,14 @@
       const left = rawLine.slice(0, tabIdx).trim();
       const right = rawLine.slice(tabIdx + 1).trim();
       const hasParenPair = /^([^\(（]+?)\s*[\(（]([^\)）]+)[\)）]\s*$/.test(left);
-
       let termLines = [];
 
       if (buffer.length > 0) {
         if (cards.length > 0 && (left === '' || hasParenPair)) {
-          // Trường hợp dòng nghĩa nhiều dòng rồi sang thẻ 1 dòng dạng hira (kanji)
-          if (left === '') {
-            termLines = buffer.slice();
-          } else {
-            cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
-          }
+          if (left === '') termLines = buffer.slice();
+          else cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
           buffer = [];
         } else if (cards.length > 0) {
-          // Tách các dòng nghĩa phụ ở đầu buffer về thẻ trước; giữ dòng cuối làm Hiragana thẻ mới
           const prevMeaningLines = buffer.slice(0, -1);
           const candidate = buffer[buffer.length - 1];
           if (prevMeaningLines.length > 0) {
@@ -1711,10 +2229,7 @@
         }
       }
 
-      if (left) {
-        termLines.push(left);
-      }
-
+      if (left) termLines.push(left);
       if (termLines.length === 0 || !right) return;
 
       let hira = '';
@@ -1728,25 +2243,17 @@
         kanji = split.kanji;
       }
 
-      cards.push({
-        id: cards.length + 1,
-        hira_kata: hira,
-        kanji,
-        meaning: right
-      });
+      cards.push({ id: cards.length + 1, hira_kata: hira, kanji, meaning: right });
     });
 
-    // Nếu còn dòng không Tab ở cuối văn bản thì ghép vào nghĩa của thẻ cuối cùng
     if (buffer.length > 0 && cards.length > 0) {
       cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
     }
-
     return cards;
   }
 
   function renderImportPreview() {
     updateImportModeUI();
-
     const text = $('import-textarea').value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
     const mode = getTermDefMode();
     const previewBox = $('import-preview-box');
@@ -1760,29 +2267,20 @@
     }
 
     parsedImportData = [];
-
     if (mode === 'quizz') {
       parsedImportData = parseQuizzText(text);
     } else {
       const termDefSep = getDelimiter('term_def', 'custom-term-def');
       const cardSep = getDelimiter('card_sep', 'custom-card-sep');
       const rawCards = text.split(cardSep).filter((c) => c.trim() !== '');
-
       rawCards.forEach((raw) => {
         const parts = raw.split(termDefSep);
         if (parts.length < 2) return;
-
         const termRaw = parts[0].trim();
         const meaning = parts.slice(1).join(termDefSep).trim();
         if (!termRaw || !meaning) return;
-
         const { hira, kanji } = splitParenTerm(termRaw);
-        parsedImportData.push({
-          id: parsedImportData.length + 1,
-          hira_kata: hira,
-          kanji,
-          meaning
-        });
+        parsedImportData.push({ id: parsedImportData.length + 1, hira_kata: hira, kanji, meaning });
       });
     }
 
@@ -1837,27 +2335,99 @@
       showToast(`Đã lưu ${fileName} (${parsedImportData.length} thẻ)`);
       closeImport();
     } catch (err) {
-      if (err && err.name !== 'AbortError') {
-        showToast('Không thể lưu file: ' + err.message);
-      }
+      if (err && err.name !== 'AbortError') showToast('Không thể lưu file: ' + err.message);
     }
   }
 
   // ================= GẮN SỰ KIỆN =================
   function bindEvents() {
-    // Điều hướng
+    // Điều hướng chính
     $('btn-exit').addEventListener('click', showLobby);
     $('btn-back-lobby').addEventListener('click', showLobby);
     $('btn-next-round').addEventListener('click', startSession);
     $('btn-manual-next').addEventListener('click', goToNextQuestion);
     $('btn-audio-top').addEventListener('click', playQuestionAudio);
 
-    // Sync button
-    $('sync-status-btn').addEventListener('click', () => syncWithCloud({ forceFull: true, showToastMsg: true }));
+    // Mở trang Tiến độ từ vựng
+    $('btn-open-progress').addEventListener('click', () => openProgressScreen(null, 'lobby'));
+    $('btn-open-deck-progress').addEventListener('click', () => {
+      const fromQuiz = !quizScreen.classList.contains('hidden');
+      closeSettings();
+      openProgressScreen(fromQuiz && currentDeckMeta ? currentDeckMeta.id : null, fromQuiz ? 'quiz' : 'lobby');
+    });
+    $('btn-progress-back').addEventListener('click', closeProgressScreen);
 
-    // Tìm kiếm & Sắp xếp
+    // Sync buttons
+    $('sync-status-btn').addEventListener('click', () => syncWithCloud({ forceFull: true, showToastMsg: true }));
+    $('progress-sync-btn').addEventListener('click', () => syncWithCloud({ forceFull: true, showToastMsg: true }));
+
+    // Lobby search & sort
     $('search-deck').addEventListener('input', handleSearchAndSort);
     $('sort-deck').addEventListener('change', handleSearchAndSort);
+
+    // Progress controls
+    $('progress-deck-select').addEventListener('change', (e) => {
+      progressSelectedDeckId = e.target.value;
+      progressRenderLimit = PROGRESS_PAGE_STEP;
+      $('progress-list-scroll').scrollTop = 0;
+      loadProgressDeckData(progressSelectedDeckId);
+    });
+    $('progress-sort-select').addEventListener('change', (e) => {
+      progressSortMode = e.target.value;
+      progressRenderLimit = PROGRESS_PAGE_STEP;
+      renderProgressView();
+    });
+    $('progress-search').addEventListener('input', (e) => {
+      const hasVal = e.target.value.length > 0;
+      $('progress-clear-search').classList.toggle('hidden', !hasVal);
+      progressRenderLimit = PROGRESS_PAGE_STEP;
+      renderProgressView();
+    });
+    $('progress-clear-search').addEventListener('click', () => {
+      $('progress-search').value = '';
+      $('progress-clear-search').classList.add('hidden');
+      progressRenderLimit = PROGRESS_PAGE_STEP;
+      renderProgressView();
+    });
+    $('progress-level-chips').addEventListener('click', (e) => {
+      const chip = e.target.closest('.group-chip');
+      if (!chip || !chip.dataset.filter) return;
+      progressActiveFilter = chip.dataset.filter;
+      progressRenderLimit = PROGRESS_PAGE_STEP;
+      $('progress-list-scroll').scrollTop = 0;
+      renderProgressView();
+    });
+    $('btn-progress-load-more').addEventListener('click', () => {
+      progressRenderLimit += PROGRESS_PAGE_STEP;
+      renderProgressView();
+    });
+
+    // Event delegation cho nút loa & 3 nút chỉnh nhanh (Đã thuộc / Lv1 / Từ mới)
+    $('progress-list-container').addEventListener('click', (e) => {
+      const audioBtn = e.target.closest('.btn-word-audio');
+      if (audioBtn) {
+        unlockAudioOnce();
+        playCustomAudio(audioBtn.dataset.speak || '', false);
+        return;
+      }
+      const actionBtn = e.target.closest('[data-set-lv]');
+      if (!actionBtn) return;
+      const cardEl = actionBtn.closest('.word-progress-card');
+      if (!cardEl) return;
+
+      const deckId = cardEl.dataset.deckId;
+      const cardKey = cardEl.dataset.cardKey;
+      const targetLv = normalizeLevelNum(actionBtn.dataset.setLv);
+      setManualCardLevel(deckId, cardKey, targetLv);
+      renderProgressView();
+
+      const msg = targetLv === 5
+        ? 'Đã đặt: Đã thuộc (Lv5)'
+        : targetLv === 1
+          ? 'Đã đặt: Đang học Lv1 (Khó)'
+          : 'Đã đặt: Từ mới (Lv0)';
+      showToast(msg, 1400);
+    });
 
     // Settings modal
     $('btn-settings-lobby').addEventListener('click', openSettings);
@@ -1990,14 +2560,14 @@
 
     $('btn-reset-deck-progress').addEventListener('click', () => {
       if (!currentDeckMeta) return;
-      const ok = window.confirm(`Xóa tiến độ cục bộ của bài "${currentDeckMeta.name}"? (Lưu ý: nếu còn dữ liệu trên Google Sheets, lần đồng bộ sau sẽ kéo lại bản cũ.)`);
+      const ok = window.confirm(`Đặt toàn bộ từ trong bài "${currentDeckMeta.name}" về Từ mới (Lv0)? Thao tác này sẽ đồng bộ sang Google Sheets.`);
       if (!ok) return;
-      delete srsState.decks[currentDeckMeta.id];
-      delete srsState.dirtyDecks[currentDeckMeta.id];
-      saveSrsState();
+      fullDeck.forEach((card) => {
+        setManualCardLevel(currentDeckMeta.id, card.cardKey, 0);
+      });
       closeSettings();
       startSession();
-      showToast(`Đã đặt lại tiến độ bài "${currentDeckMeta.name}".`);
+      showToast(`Đã đặt lại "${currentDeckMeta.name}" về Từ mới (Lv0).`);
     });
 
     // Import modal
@@ -2039,15 +2609,17 @@
 
       const importOpen = !$('import-modal').classList.contains('hidden');
       const settingsOpen = !$('settings-modal').classList.contains('hidden');
+      const progressOpen = !progressScreen.classList.contains('hidden');
 
       if (e.code === 'Escape') {
         if (importOpen) closeImport();
         else if (settingsOpen) closeSettings();
+        else if (progressOpen) closeProgressScreen();
         else if (!quizScreen.classList.contains('hidden')) showLobby();
         return;
       }
 
-      if (importOpen || settingsOpen || quizScreen.classList.contains('hidden')) return;
+      if (importOpen || settingsOpen || progressOpen || quizScreen.classList.contains('hidden')) return;
 
       if (isSessionFinished) {
         if (['Enter', 'NumpadEnter'].includes(e.code)) {
@@ -2085,7 +2657,6 @@
       }
     });
 
-    // Tự động đồng bộ khi online lại, chuyển tab về hoặc thoát trang
     window.addEventListener('online', () => {
       if (settings.autoSync && settings.syncUrl) syncWithCloud();
     });

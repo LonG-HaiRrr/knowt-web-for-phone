@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="icon" href="logo.png" type="image/jpeg">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="bg-[#000000] text-white font-sans h-screen h-[100dvh] w-full flex justify-center items-center overflow-hidden">
@@ -15,72 +16,137 @@
   <div id="mobile-frame" class="w-full max-w-[450px] h-full bg-[#111111] flex flex-col relative sm:border-x sm:border-[#333] shadow-2xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-hidden">
 
     <!-- ================= LOBBY SCREEN ================= -->
-    <div id="lobby-screen" class="flex-1 px-4 py-6 flex flex-col h-full overflow-y-auto w-full mx-auto">
-      <div class="zone_logo mb-3 shrink-0">
-        <a href="https://long-hairrr.github.io/CV-on-web" class="icon_trangchu shrink-0" target="_blank" rel="noopener noreferrer">
+    <div id="lobby-screen" class="flex-1 px-3.5 sm:px-5 py-5 flex flex-col h-full overflow-y-auto overflow-x-hidden w-full min-w-0 mx-auto">
+      <div class="zone_logo mb-3 shrink-0 w-full min-w-0">
+        <a href="https://long-hairrr.github.io/CV-on-web" class="icon_trangchu shrink min-w-0" target="_blank" rel="noopener noreferrer">
           <img
             src="logo_trangchu.jpg"
             alt="Logo"
             onerror="this.onerror=null;this.src='logo_trangchu.png'"
-            class="h-12 w-auto max-w-[200px] object-contain rounded-lg transition-transform hover:scale-105"
+            class="h-10 sm:h-12 w-auto max-w-[135px] sm:max-w-[200px] object-contain rounded-lg transition-transform hover:scale-105"
           >
         </a>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
           <button id="sync-status-btn" type="button" class="sync-status-bar cursor-pointer hover:border-[#52525b] transition" title="Nhấn để đồng bộ ngay với Google Sheets">
             <span id="sync-dot" class="sync-dot"></span>
-            <span id="sync-label" class="truncate max-w-[130px]">Chưa bật Cloud</span>
+            <span id="sync-label" class="truncate max-w-[105px] sm:max-w-[140px]">Chưa bật Cloud</span>
           </button>
-          <a href="https://github.com/LonG-HaiRrr/knowt-web-for-phone" target="_blank" rel="noopener noreferrer" class="social-icon text-gray-300 hover:text-white transition" title="GitHub Repo">
+          <a href="https://github.com/LonG-HaiRrr/knowt-web-for-phone" target="_blank" rel="noopener noreferrer" class="social-icon text-gray-300 hover:text-white transition shrink-0" title="GitHub Repo">
             <i class="fa-brands fa-github text-2xl"></i>
           </a>
         </div>
       </div>
 
-      <div class="flex items-center justify-between mb-3 shrink-0">
-        <div>
-          <h6 class="text-3xl font-bold leading-tight" style="color:#14d45e;">Thư viện</h6>
-          <p id="lobby-summary" class="text-xs text-gray-400 mt-1">Đang nạp danh sách bài...</p>
+      <div class="flex items-center justify-between gap-2 mb-3 shrink-0 w-full min-w-0">
+        <div class="min-w-0">
+          <h6 class="text-2xl sm:text-3xl font-bold leading-tight truncate" style="color:#14d45e;">Thư viện</h6>
+          <p id="lobby-summary" class="text-[11px] sm:text-xs text-gray-400 mt-1 truncate">Đang nạp danh sách bài...</p>
         </div>
-        <div class="flex gap-2">
-          <button id="btn-open-import" type="button" class="w-10 h-10 bg-[#0070ef] rounded-full flex items-center justify-center text-lg hover:bg-blue-600 transition shadow-lg" title="Nhập dữ liệu thẻ mới">📥</button>
-          <button id="btn-settings-lobby" type="button" class="w-10 h-10 bg-[#222222] rounded-full flex items-center justify-center text-lg hover:bg-[#333] transition" title="Cài đặt & Đồng bộ">⚙️</button>
+        <div class="flex gap-1.5 sm:gap-2 shrink-0">
+          <button id="btn-open-progress" type="button" class="w-9 h-9 sm:w-10 sm:h-10 bg-[#1c2c36] border border-[#3ca3f0]/40 rounded-full flex items-center justify-center text-base sm:text-lg hover:bg-[#253b4a] transition shadow-lg" title="Xem tiến độ & chỉnh nhanh từng từ">📊</button>
+          <button id="btn-open-import" type="button" class="w-9 h-9 sm:w-10 sm:h-10 bg-[#0070ef] rounded-full flex items-center justify-center text-base sm:text-lg hover:bg-blue-600 transition shadow-lg" title="Nhập dữ liệu thẻ mới">📥</button>
+          <button id="btn-settings-lobby" type="button" class="w-9 h-9 sm:w-10 sm:h-10 bg-[#222222] rounded-full flex items-center justify-center text-base sm:text-lg hover:bg-[#333] transition" title="Cài đặt & Đồng bộ">⚙️</button>
         </div>
       </div>
 
-      <!-- TÌM KIẾM & SẮP XẾP -->
-      <div class="lobby-toolbar flex gap-2 mb-3 shrink-0">
+      <!-- TÌM KIẾM & SẮP XẾP (Tối ưu không tràn ngang trên điện thoại) -->
+      <div class="lobby-toolbar flex items-center gap-2 mb-3 shrink-0 w-full min-w-0">
         <input
           type="text"
           id="search-deck"
-          placeholder="🔍 tên bài..."
-          class="flex-1 bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-4 py-2 outline-none focus:border-[#14d45e] transition text-sm"
+          enterkeyhint="search"
+          placeholder="🔍 Tìm bài..."
+          class="flex-1 min-w-0 w-full bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-3 py-2 outline-none focus:border-[#14d45e] transition text-sm"
         >
         <select
           id="sort-deck"
-          class="bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-2 outline-none text-sm cursor-pointer hover:bg-[#2c2c2e] max-w-[160px]"
+          class="shrink-0 min-w-0 max-w-[44%] sm:max-w-[185px] bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-2 outline-none text-xs sm:text-sm cursor-pointer hover:bg-[#2c2c2e] truncate"
         >
           <option value="date-modified">Ngày sửa (Mới)</option>
           <option value="date-added">Ngày thêm (Mới)</option>
-          <option value="due">Cần ôn nhiều nhất</option>
-          <option value="progress">Chưa thuộc nhiều nhất</option>
+          <option value="due">Cần ôn nhiều</option>
+          <option value="progress">Chưa thuộc nhiều</option>
           <option value="az">A ➔ Z</option>
           <option value="za">Z ➔ A</option>
         </select>
       </div>
 
       <!-- THANH LỌC NHÓM / THƯ MỤC -->
-      <div id="group-chips-bar" class="group-chips mb-4"></div>
+      <div id="group-chips-bar" class="group-chips mb-4 w-full min-w-0"></div>
 
       <!-- DANH SÁCH BÀI HỌC -->
-      <div id="deck-list" class="flex flex-col gap-3 pb-6">
+      <div id="deck-list" class="flex flex-col gap-3 pb-6 w-full min-w-0">
         <p class="text-gray-400 text-center py-6">Đang nạp dữ liệu...</p>
       </div>
     </div>
 
-    <!-- ================= QUIZ SCREEN ================= -->
-    <div id="quiz-screen" class="hidden flex-1 flex-col h-full overflow-hidden w-full mx-auto relative">
+    <!-- ================= PROGRESS SCREEN (TIẾN ĐỘ TỪ VỰNG) ================= -->
+    <div id="progress-screen" class="hidden flex-1 flex-col h-full overflow-hidden w-full min-w-0 mx-auto">
+      <div class="px-3.5 sm:px-5 pt-3 pb-2.5 border-b border-[#242428] bg-[#141416] shrink-0 flex flex-col gap-2.5 w-full min-w-0">
+        <div class="flex items-center justify-between gap-2 w-full min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="btn-progress-back" type="button" class="w-9 h-9 bg-[#222222] rounded-full flex items-center justify-center text-base hover:bg-[#333] transition shrink-0" title="Quay lại (Esc)">←</button>
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-bold text-white leading-tight truncate">Tiến độ từ vựng</h2>
+              <p class="text-[11px] text-gray-400 truncate">Phân bố Lv0–Lv3, Lv5</p>
+            </div>
+          </div>
+          <button id="progress-sync-btn" type="button" class="sync-status-bar cursor-pointer hover:border-[#52525b] transition shrink-0" title="Nhấn để đồng bộ ngay">
+            <span id="progress-sync-dot" class="sync-dot"></span>
+            <span id="progress-sync-label" class="truncate max-w-[95px] sm:max-w-[130px]">Chưa bật Cloud</span>
+          </button>
+        </div>
 
-      <!-- BOX THÔNG BÁO ĐÚNG / SAI + NÚT NEXT NỔI PHÍA TRÊN (Không khóa cuộn bên dưới) -->
+        <!-- CHỌN BÀI & SẮP XẾP -->
+        <div class="flex items-center gap-2 w-full min-w-0">
+          <select id="progress-deck-select" class="flex-1 min-w-0 w-full bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2.5 py-2 outline-none focus:border-[#14d45e] text-xs sm:text-sm truncate"></select>
+          <select id="progress-sort-select" class="shrink-0 min-w-0 max-w-[42%] sm:max-w-[175px] bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-2 outline-none text-xs sm:text-sm cursor-pointer hover:bg-[#2c2c2e] truncate">
+            <option value="order">Thứ tự bài</option>
+            <option value="due">Ưu tiên đến hạn</option>
+            <option value="hard">Từ khó trước</option>
+            <option value="lv-asc">Lv thấp ➔ cao</option>
+            <option value="lv-desc">Lv cao ➔ thấp</option>
+            <option value="recent">Ôn gần đây</option>
+          </select>
+        </div>
+
+        <!-- TÌM KIẾM TỪ VỰNG -->
+        <div class="relative w-full min-w-0">
+          <input
+            type="text"
+            id="progress-search"
+            enterkeyhint="search"
+            placeholder="🔍 Tìm hira, kanji, nghĩa (không dấu)..."
+            class="w-full min-w-0 bg-[#1c1c1e] text-white border border-[#333] rounded-xl pl-3 pr-9 py-2 outline-none focus:border-[#14d45e] transition text-sm"
+          >
+          <button id="progress-clear-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#2f2f35] hover:bg-[#3f3f46] text-gray-300 text-xs flex items-center justify-center transition" title="Xóa tìm kiếm">✕</button>
+        </div>
+
+        <!-- TỔNG KẾT & THANH PHÂN BỐ -->
+        <div class="flex flex-col gap-1.5 w-full min-w-0">
+          <div id="progress-summary-text" class="text-[11px] sm:text-xs text-gray-300 truncate">Đang tải...</div>
+          <div id="progress-dist-bar" class="lv-dist-bar"></div>
+        </div>
+
+        <!-- CHIP LỌC MỨC ĐỘ (Lv0, Lv1, Lv2, Lv3, Lv5) -->
+        <div id="progress-level-chips" class="group-chips w-full min-w-0"></div>
+      </div>
+
+      <!-- DANH SÁCH TỪ VỰNG -->
+      <div id="progress-list-scroll" class="flex-1 overflow-y-auto overflow-x-hidden px-3.5 sm:px-5 py-3 w-full min-w-0">
+        <div id="progress-list-container" class="flex flex-col gap-2.5 pb-4 w-full min-w-0">
+          <p class="text-gray-400 text-center py-8 text-sm">Đang nạp danh sách từ vựng...</p>
+        </div>
+        <div id="progress-load-more-wrap" class="hidden flex justify-center pb-6">
+          <button id="btn-progress-load-more" type="button" class="px-5 py-2.5 bg-[#222226] hover:bg-[#2f2f36] border border-[#3a3a40] text-sm font-semibold text-gray-200 rounded-xl transition">Xem thêm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= QUIZ SCREEN ================= -->
+    <div id="quiz-screen" class="hidden flex-1 flex-col h-full overflow-hidden w-full min-w-0 mx-auto relative">
+
+      <!-- BOX THÔNG BÁO ĐÚNG / SAI + NÚT NEXT NỔI PHÍA TRÊN -->
       <div id="answer-overlay" class="answer-overlay hidden" role="status" aria-live="polite">
         <div id="answer-overlay-icon" class="answer-overlay-icon">✓</div>
         <div class="flex-1 min-w-0">
@@ -91,9 +157,9 @@
       </div>
 
       <!-- THANH TRÊN GỌN -->
-      <div class="quiz-topbar flex items-center justify-between px-2.5 pt-1.5 pb-1 shrink-0">
+      <div class="quiz-topbar flex items-center justify-between px-2.5 pt-1.5 pb-1 shrink-0 w-full min-w-0">
         <button id="btn-exit" type="button" class="w-9 h-9 bg-[#222222] rounded-full flex items-center justify-center text-base hover:bg-[#333] transition shrink-0" title="Về thư viện (Esc)">✕</button>
-        <div class="flex-1 mx-2.5 h-1.5 bg-[#333333] rounded-full overflow-hidden">
+        <div class="flex-1 mx-2.5 h-1.5 bg-[#333333] rounded-full overflow-hidden min-w-0">
           <div id="progress-bar" class="h-full bg-[#14d45e] w-0 transition-all duration-300 rounded-full"></div>
         </div>
         <div class="flex gap-1.5 items-center shrink-0">
@@ -112,10 +178,10 @@
       <div class="quiz-body-container">
         <!-- VÙNG CÂU HỎI & ĐÁP ÁN -->
         <div id="quiz-card-box" class="quiz-card-box bg-[#1c1c1e] flex-1 flex flex-col shadow-lg border border-[#2c2c2e] overflow-y-auto relative">
-          <div class="flex justify-between items-center mb-1.5 shrink-0 gap-2">
+          <div class="flex justify-between items-center mb-1.5 shrink-0 gap-2 min-w-0">
             <div class="flex items-center gap-1.5 min-w-0">
               <span id="current-deck-name" class="deck-badge-mini bg-[#3b2b35] text-[#d685af] font-semibold truncate">◯ Đang tải...</span>
-              <span id="q-srs-tag" class="srs-badge srs-new shrink-0">Mới</span>
+              <span id="q-srs-tag" class="srs-badge lv-0 shrink-0">Từ mới (Lv0)</span>
             </div>
             <button id="btn-audio-top" type="button" class="btn-audio-top" title="Nghe lại (0 / . / R)" aria-label="Nghe phát âm">
               <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -139,7 +205,7 @@
           <div class="text-5xl">🎉</div>
           <div>
             <h2 class="text-2xl font-bold text-[#14d45e]">Hoàn thành vòng học!</h2>
-            <p class="text-sm text-gray-400 mt-1">Tiến độ SM-2 đã lưu và tự động đồng bộ.</p>
+            <p class="text-sm text-gray-400 mt-1">Tiến độ Lv0–Lv3, Lv5 &amp; SM-2 đã lưu và tự động đồng bộ.</p>
           </div>
 
           <div class="grid grid-cols-2 gap-3 w-full max-w-sm">
@@ -156,7 +222,7 @@
               <div id="summary-due-left" class="text-2xl font-bold text-[#f87171] mt-1">0</div>
             </div>
             <div class="bg-[#111111] border border-[#2c2c2e] rounded-2xl p-3">
-              <div class="text-xs text-gray-400">Thẻ mới chưa học</div>
+              <div class="text-xs text-gray-400">Từ mới (Lv0) còn lại</div>
               <div id="summary-new-left" class="text-2xl font-bold text-gray-200 mt-1">0</div>
             </div>
           </div>
@@ -171,7 +237,7 @@
 
     <!-- ================= SETTINGS MODAL ================= -->
     <div id="settings-modal" class="absolute inset-0 bg-black/80 z-50 hidden flex-col justify-end">
-      <div class="bg-[#1c1c1e] rounded-t-[24px] p-5 border-t border-[#2c2c2e] transform transition-transform translate-y-full max-h-[88vh] overflow-y-auto w-full" id="settings-content">
+      <div class="bg-[#1c1c1e] rounded-t-[24px] p-5 border-t border-[#2c2c2e] transform transition-transform translate-y-full max-h-[88vh] overflow-y-auto w-full mx-auto" id="settings-content">
         <div class="flex justify-between items-center mb-5 sticky top-0 bg-[#1c1c1e] z-10 pb-2 border-b border-[#2c2c2e]">
           <h2 class="text-xl font-bold">Cài đặt &amp; Đồng bộ</h2>
           <button id="btn-close-settings" type="button" class="w-8 h-8 bg-[#333] hover:bg-[#444] rounded-full font-bold transition">✕</button>
@@ -179,30 +245,37 @@
 
         <div class="flex flex-col gap-3.5">
           <!-- HỌC TẬP & SM-2 -->
-          <h3 class="font-bold text-sm uppercase tracking-wider text-gray-400">Chế độ học (SM-2)</h3>
+          <h3 class="font-bold text-sm uppercase tracking-wider text-gray-400">Chế độ học (Lv0–Lv3, Lv5 &amp; SM-2)</h3>
 
-          <div class="flex justify-between items-center bg-[#1c2c36] p-3 rounded-xl border border-[#3ca3f0]/60">
+          <div class="flex justify-between items-center bg-[#1c2c36] p-3 rounded-xl border border-[#3ca3f0]/60 gap-2">
             <span class="font-semibold text-[#3ca3f0] text-sm">Số thẻ mỗi vòng</span>
-            <input type="number" id="set-question-limit" value="20" min="4" max="200" class="w-20 bg-[#111111] text-white border border-gray-600 rounded px-2 py-1 outline-none text-center text-sm">
+            <input type="number" id="set-question-limit" value="20" min="4" max="200" class="w-20 bg-[#111111] text-white border border-gray-600 rounded px-2 py-1 outline-none text-center text-sm shrink-0">
           </div>
 
-          <div class="flex justify-between items-center bg-[#142a1e] p-3 rounded-xl border border-[#14d45e]/50 gap-2">
+          <div class="flex justify-between items-center bg-[#142a1e] p-3 rounded-xl border border-[#14d45e]/50 gap-2 min-w-0">
             <span class="font-semibold text-[#14d45e] text-sm shrink-0">Ưu tiên thẻ</span>
-            <select id="set-study-mode" class="flex-1 max-w-[230px] bg-[#111111] text-white border border-gray-600 rounded px-2 py-1.5 outline-none text-xs">
-              <option value="smart">SM-2 (Đến hạn/Sai → Mới → Ôn sớm)</option>
-              <option value="due-only">Chỉ thẻ đến hạn &amp; hay sai</option>
-              <option value="new-only">Chỉ học thẻ mới</option>
+            <select id="set-study-mode" class="flex-1 min-w-0 max-w-[235px] bg-[#111111] text-white border border-gray-600 rounded px-2 py-1.5 outline-none text-xs truncate">
+              <option value="smart">SM-2 (Đến hạn/Lv1–3 → Mới → Ôn sớm)</option>
+              <option value="due-only">Chỉ từ đến hạn ôn</option>
+              <option value="learning-only">Chỉ từ đang học (Lv1–Lv3)</option>
+              <option value="new-only">Chỉ học từ mới (Lv0)</option>
+              <option value="mastered-only">Chỉ ôn từ đã thuộc (Lv5)</option>
               <option value="random">Ngẫu nhiên toàn bài</option>
             </select>
           </div>
+
+          <button id="btn-open-deck-progress" type="button" class="w-full bg-[#1c2c36] hover:bg-[#253b4a] border border-[#3ca3f0]/50 text-[#3ca3f0] text-sm font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+            <span>📊</span>
+            <span>Xem &amp; chỉnh tiến độ từng từ</span>
+          </button>
 
           <!-- ĐỒNG BỘ GOOGLE SHEETS -->
           <h3 class="font-bold text-sm uppercase tracking-wider text-gray-400 mt-3">Đồng bộ Cloud (Google Sheets)</h3>
 
           <div class="bg-[#151c17] p-3.5 rounded-xl border border-[#14d45e]/40 flex flex-col gap-2.5">
-            <div class="flex justify-between items-center text-xs">
-              <span class="font-semibold text-gray-300">Trạng thái:</span>
-              <span id="settings-sync-status" class="text-gray-400 font-semibold">Chưa cấu hình URL</span>
+            <div class="flex justify-between items-center text-xs gap-2">
+              <span class="font-semibold text-gray-300 shrink-0">Trạng thái:</span>
+              <span id="settings-sync-status" class="text-gray-400 font-semibold truncate">Chưa cấu hình URL</span>
             </div>
 
             <input
@@ -218,9 +291,9 @@
               class="w-full bg-[#111111] text-white border border-gray-600 rounded-lg px-3 py-2 outline-none focus:border-[#14d45e] text-xs"
             >
 
-            <div class="flex justify-between items-center pt-1">
+            <div class="flex justify-between items-center pt-1 gap-2">
               <span class="text-xs text-gray-300 font-semibold">Tự động đồng bộ khi học xong / mở web</span>
-              <input type="checkbox" id="set-auto-sync" checked class="w-4 h-4 accent-[#14d45e] cursor-pointer">
+              <input type="checkbox" id="set-auto-sync" checked class="w-4 h-4 accent-[#14d45e] cursor-pointer shrink-0">
             </div>
 
             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -240,9 +313,9 @@
           <!-- ÂM THANH -->
           <h3 class="font-bold text-sm uppercase tracking-wider text-gray-400 mt-3">Giọng đọc &amp; Tự động</h3>
 
-          <div class="flex justify-between items-center bg-[#28102a] p-3 rounded-xl border border-[#9c27b0]/60 gap-2">
+          <div class="flex justify-between items-center bg-[#28102a] p-3 rounded-xl border border-[#9c27b0]/60 gap-2 min-w-0">
             <span class="font-semibold text-[#d685af] text-sm shrink-0">Giọng đọc</span>
-            <select id="set-voice" class="flex-1 max-w-[220px] bg-[#111111] text-white border border-gray-600 rounded px-2 py-1 outline-none text-xs truncate">
+            <select id="set-voice" class="flex-1 min-w-0 max-w-[220px] bg-[#111111] text-white border border-gray-600 rounded px-2 py-1 outline-none text-xs truncate">
               <option value="api-ja">⭐ Google Mạng - Tiếng Nhật</option>
             </select>
           </div>
@@ -287,12 +360,12 @@
               <span id="fs-hira-val">Mặc định</span>
             </div>
             <div class="flex gap-2 mb-3">
-              <select id="ff-hira" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+              <select id="ff-hira" class="w-1/2 min-w-0 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
                 <option value="sans-serif">Cơ bản</option>
                 <option value="serif">Có chân</option>
                 <option value="'Klee One', cursive">Viết tay</option>
               </select>
-              <select id="fw-hira" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+              <select id="fw-hira" class="w-1/2 min-w-0 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
                 <option value="bold">In đậm (Bold)</option>
                 <option value="600">Hơi đậm (600)</option>
                 <option value="normal">Bình thường</option>
@@ -307,12 +380,12 @@
               <span id="fs-kanji-val">Mặc định</span>
             </div>
             <div class="flex gap-2 mb-3">
-              <select id="ff-kanji" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+              <select id="ff-kanji" class="w-1/2 min-w-0 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
                 <option value="sans-serif">Cơ bản</option>
                 <option value="serif">Có chân</option>
                 <option value="'Klee One', cursive">Viết tay</option>
               </select>
-              <select id="fw-kanji" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+              <select id="fw-kanji" class="w-1/2 min-w-0 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
                 <option value="normal">Bình thường</option>
                 <option value="bold">In đậm (Bold)</option>
               </select>
@@ -343,16 +416,16 @@
 
     <!-- ================= IMPORT MODAL ================= -->
     <div id="import-modal" class="absolute inset-0 bg-[#161722] z-[100] hidden flex-col w-full h-full overflow-hidden">
-      <div class="flex justify-between items-center p-5 bg-[#1b1d29] border-b border-[#2a2c41] shrink-0">
-        <h2 class="text-lg font-bold text-white">Nhập dữ liệu <span class="text-xs font-normal text-gray-400 block mt-1">Chép trực tiếp từ Quizlet, Knowt, Excel...</span></h2>
-        <button id="btn-close-import" type="button" class="w-8 h-8 rounded-full bg-[#2a2c41] flex items-center justify-center hover:bg-[#3f4260] transition">✕</button>
+      <div class="flex justify-between items-center p-4 sm:p-5 bg-[#1b1d29] border-b border-[#2a2c41] shrink-0 gap-2">
+        <h2 class="text-base sm:text-lg font-bold text-white min-w-0">Nhập dữ liệu <span class="text-xs font-normal text-gray-400 block mt-0.5 truncate">Chép trực tiếp từ Quizlet, Knowt, Excel...</span></h2>
+        <button id="btn-close-import" type="button" class="w-8 h-8 rounded-full bg-[#2a2c41] flex items-center justify-center hover:bg-[#3f4260] transition shrink-0">✕</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-5 w-full mx-auto">
+      <div class="flex-1 overflow-y-auto overflow-x-hidden p-4 flex flex-col gap-5 w-full min-w-0 mx-auto">
         <textarea id="import-textarea" class="import-textarea-custom" placeholder="さきます&#10;咲きます&#9;[Tự đt] nở (hoa)&#10;かわります&#10;変わります&#9;[Tự đt] thay đổi, đổi"></textarea>
 
-        <div id="su_lua_chon" class="grid grid-cols-2 gap-4 text-sm">
-          <div class="flex flex-col gap-2.5">
+        <div id="su_lua_chon" class="grid grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm min-w-0">
+          <div class="flex flex-col gap-2.5 min-w-0">
             <label class="font-bold text-white mb-0.5">Giữa từ và định nghĩa</label>
             <label class="radio-custom flex items-center gap-2 cursor-pointer">
               <input type="radio" name="term_def" value="quizz" checked> Quizz (2 dòng từ + Tab)
@@ -360,19 +433,19 @@
             <label class="radio-custom flex items-center gap-2 cursor-pointer">
               <input type="radio" name="term_def" value="tab"> Tab
             </label>
-            <label class="radio-custom flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="term_def" value="custom">
-              <input type="text" id="custom-term-def" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] w-20 text-white placeholder-gray-500" placeholder="Khác">
+            <label class="radio-custom flex items-center gap-2 cursor-pointer min-w-0">
+              <input type="radio" name="term_def" value="custom" class="shrink-0">
+              <input type="text" id="custom-term-def" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] flex-1 min-w-0 max-w-[90px] text-white placeholder-gray-500" placeholder="Khác">
             </label>
           </div>
 
-          <div id="card-sep-group" class="flex flex-col gap-2.5 transition-opacity">
+          <div id="card-sep-group" class="flex flex-col gap-2.5 transition-opacity min-w-0">
             <label class="font-bold text-white mb-0.5">Giữa các thẻ</label>
             <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="card_sep" value="newline" checked> Dòng mới</label>
             <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="card_sep" value="semicolon"> Chấm phẩy</label>
-            <label class="radio-custom flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="card_sep" value="custom">
-              <input type="text" id="custom-card-sep" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] w-20 text-white placeholder-gray-500" placeholder="Khác">
+            <label class="radio-custom flex items-center gap-2 cursor-pointer min-w-0">
+              <input type="radio" name="card_sep" value="custom" class="shrink-0">
+              <input type="text" id="custom-card-sep" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] flex-1 min-w-0 max-w-[90px] text-white placeholder-gray-500" placeholder="Khác">
             </label>
           </div>
 
@@ -390,9 +463,9 @@
       </div>
 
       <div class="p-4 bg-[#1b1d29] border-t border-[#2a2c41] flex flex-col sm:flex-row gap-3 justify-between items-center shrink-0">
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <input type="text" id="import-filename" class="bg-[#2a2c41] border border-transparent rounded px-3 py-2 outline-none focus:border-[#5865f2] text-white text-sm flex-1 sm:w-44" placeholder="Tên file (vd: bai3)" value="bai_moi">
-          <span class="text-sm text-gray-400">.json</span>
+        <div class="flex items-center gap-2 w-full sm:w-auto min-w-0">
+          <input type="text" id="import-filename" class="bg-[#2a2c41] border border-transparent rounded px-3 py-2 outline-none focus:border-[#5865f2] text-white text-sm flex-1 min-w-0 sm:w-44" placeholder="Tên file (vd: bai3)" value="bai_moi">
+          <span class="text-sm text-gray-400 shrink-0">.json</span>
         </div>
         <div class="flex gap-2 w-full sm:w-auto">
           <button id="btn-cancel-import" type="button" class="flex-1 sm:flex-none px-4 py-2 bg-[#2a2c41] text-white rounded font-semibold hover:bg-[#3f4260] transition">Hủy</button>
