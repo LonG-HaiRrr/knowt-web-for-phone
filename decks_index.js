@@ -1,6 +1,6 @@
 // File được tự động sinh bởi update_index.py - KHÔNG SỬA TAY
 window.DECK_INDEX = {
-  "generatedAt": 1797824198166,
+  "generatedAt": 1797824323776,
   "totalGroups": 2,
   "totalDecks": 16,
   "totalCards": 2998,
