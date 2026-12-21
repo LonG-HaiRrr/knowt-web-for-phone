@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
   <title>Trắc nghiệm Knowt</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="icon" href="logo.jpg" type="image/jpeg">
+  <link rel="icon" href="logo.png" type="image/jpeg">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -52,15 +52,15 @@
         <input
           type="text"
           id="search-deck"
-          placeholder="🔍 Tìm tên bài hoặc thư mục..."
+          placeholder="🔍 tên bài..."
           class="flex-1 bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-4 py-2 outline-none focus:border-[#14d45e] transition text-sm"
         >
         <select
           id="sort-deck"
           class="bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-2 outline-none text-sm cursor-pointer hover:bg-[#2c2c2e] max-w-[160px]"
         >
-          <option value="date-modified">Ngày sửa (Mới nhất)</option>
-          <option value="date-added">Ngày thêm (Mới nhất)</option>
+          <option value="date-modified">Ngày sửa (Mới)</option>
+          <option value="date-added">Ngày thêm (Mới)</option>
           <option value="due">Cần ôn nhiều nhất</option>
           <option value="progress">Chưa thuộc nhiều nhất</option>
           <option value="az">A ➔ Z</option>
@@ -78,51 +78,64 @@
     </div>
 
     <!-- ================= QUIZ SCREEN ================= -->
-    <div id="quiz-screen" class="hidden flex-1 flex-col h-full overflow-hidden w-full mx-auto">
-      <div class="flex items-center justify-between px-4 py-3 shrink-0">
-        <button id="btn-exit" type="button" class="w-10 h-10 bg-[#222222] rounded-full flex items-center justify-center text-xl hover:bg-[#333] transition" title="Về thư viện (Esc)">✕</button>
-        <div class="flex-1 mx-4 h-2 bg-[#333333] rounded-full overflow-hidden">
+    <div id="quiz-screen" class="hidden flex-1 flex-col h-full overflow-hidden w-full mx-auto relative">
+
+      <!-- BOX THÔNG BÁO ĐÚNG / SAI + NÚT NEXT NỔI PHÍA TRÊN (Không khóa cuộn bên dưới) -->
+      <div id="answer-overlay" class="answer-overlay hidden" role="status" aria-live="polite">
+        <div id="answer-overlay-icon" class="answer-overlay-icon">✓</div>
+        <div class="flex-1 min-w-0">
+          <div id="answer-overlay-title" class="text-[13px] font-bold leading-tight truncate">Đúng!</div>
+          <div id="answer-overlay-sub" class="text-[11px] text-gray-300 leading-tight mt-0.5 truncate">Hẹn ôn lại sau 1 ngày</div>
+        </div>
+        <button id="btn-manual-next" type="button" class="answer-overlay-next">Tiếp ➔</button>
+      </div>
+
+      <!-- THANH TRÊN GỌN -->
+      <div class="quiz-topbar flex items-center justify-between px-2.5 pt-1.5 pb-1 shrink-0">
+        <button id="btn-exit" type="button" class="w-9 h-9 bg-[#222222] rounded-full flex items-center justify-center text-base hover:bg-[#333] transition shrink-0" title="Về thư viện (Esc)">✕</button>
+        <div class="flex-1 mx-2.5 h-1.5 bg-[#333333] rounded-full overflow-hidden">
           <div id="progress-bar" class="h-full bg-[#14d45e] w-0 transition-all duration-300 rounded-full"></div>
         </div>
-        <div class="flex gap-2 items-center">
-          <div class="px-3 py-1 bg-[#1c2c36] text-[#3ca3f0] font-bold rounded-full flex items-center gap-1 text-sm whitespace-nowrap">
+        <div class="flex gap-1.5 items-center shrink-0">
+          <div class="px-2.5 py-0.5 bg-[#1c2c36] text-[#3ca3f0] font-bold rounded-full flex items-center gap-0.5 text-xs whitespace-nowrap">
             <span id="card-counter">0</span>/<span id="card-total">0</span>
           </div>
-          <button id="btn-settings-quiz" type="button" class="w-10 h-10 bg-[#222222] rounded-full flex items-center justify-center text-lg hover:bg-[#333] transition" title="Cài đặt">⚙️</button>
+          <button id="btn-settings-quiz" type="button" class="w-9 h-9 bg-[#222222] rounded-full flex items-center justify-center hover:bg-[#333] transition shrink-0" title="Cài đặt">
+            <svg class="w-4 h-4 text-gray-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
         </div>
       </div>
 
       <div class="quiz-body-container">
-        <!-- VÙNG CÂU HỎI -->
-        <div id="quiz-card-box" class="bg-[#1c1c1e] flex-1 rounded-[24px] p-5 flex flex-col shadow-lg border border-[#2c2c2e] overflow-y-auto relative">
-          <div class="flex justify-between items-center mb-4 shrink-0 gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span id="current-deck-name" class="bg-[#3b2b35] text-[#d685af] px-3 py-1.5 rounded-lg text-sm font-semibold truncate max-w-[220px]">◯ Đang tải...</span>
+        <!-- VÙNG CÂU HỎI & ĐÁP ÁN -->
+        <div id="quiz-card-box" class="quiz-card-box bg-[#1c1c1e] flex-1 flex flex-col shadow-lg border border-[#2c2c2e] overflow-y-auto relative">
+          <div class="flex justify-between items-center mb-1.5 shrink-0 gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="current-deck-name" class="deck-badge-mini bg-[#3b2b35] text-[#d685af] font-semibold truncate">◯ Đang tải...</span>
               <span id="q-srs-tag" class="srs-badge srs-new shrink-0">Mới</span>
             </div>
-            <button id="btn-audio-top" type="button" class="text-gray-400 hover:text-white transition text-xl shrink-0" title="Nghe lại (0 / . / R)">🔊</button>
+            <button id="btn-audio-top" type="button" class="btn-audio-top" title="Nghe lại (0 / . / R)" aria-label="Nghe phát âm">
+              <svg class="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+            </button>
           </div>
 
-          <div class="mb-4 shrink-0 text-center">
-            <h1 id="q-hira" class="font-bold mb-2 transition-all flex justify-center items-center text-center break-words">...</h1>
-            <h2 id="q-kanji" class="text-gray-300 transition-all flex justify-center items-center text-center break-words"></h2>
+          <div class="mb-2.5 shrink-0 text-center">
+            <h1 id="q-hira" class="font-bold leading-tight transition-all flex justify-center items-center text-center break-words">...</h1>
+            <h2 id="q-kanji" class="text-gray-300 leading-snug mt-0.5 transition-all flex justify-center items-center text-center break-words"></h2>
           </div>
 
-          <div class="nut_to text-center mb-3 shrink-0">
-            <button id="btn-audio-main" type="button" class="hover:text-white transition scale-150" title="Nghe lại">🔊</button>
-          </div>
-
-          <div id="srs-feedback" class="text-gray-400 shrink-0"></div>
-
-          <div id="options-container" class="flex flex-col gap-3 mt-auto shrink-0"></div>
-
-          <div id="next-btn-container" class="mt-4 hidden shrink-0">
-            <button id="btn-manual-next" type="button" class="w-full bg-[#0070ef] hover:bg-blue-500 text-white font-bold py-4 rounded-2xl transition-colors text-lg">Tiếp theo (Enter) ➔</button>
-          </div>
+          <div id="options-container" class="flex flex-col gap-2 shrink-0 pb-2"></div>
         </div>
 
         <!-- MÀN HÌNH HOÀN THÀNH VÒNG HỌC -->
-        <div id="session-summary" class="hidden bg-[#1c1c1e] flex-1 rounded-[24px] p-6 flex-col items-center justify-center text-center shadow-lg border border-[#2c2c2e] gap-5">
+        <div id="session-summary" class="hidden bg-[#1c1c1e] flex-1 rounded-[20px] p-6 flex-col items-center justify-center text-center shadow-lg border border-[#2c2c2e] gap-5">
           <div class="text-5xl">🎉</div>
           <div>
             <h2 class="text-2xl font-bold text-[#14d45e]">Hoàn thành vòng học!</h2>
@@ -285,7 +298,7 @@
                 <option value="normal">Bình thường</option>
               </select>
             </div>
-            <input type="range" id="fs-hira" min="18" max="72" value="50" class="w-full accent-blue-500">
+            <input type="range" id="fs-hira" min="18" max="72" value="38" class="w-full accent-blue-500">
           </div>
 
           <div class="bg-[#151517] p-3 rounded-xl border border-gray-700">
@@ -304,7 +317,7 @@
                 <option value="bold">In đậm (Bold)</option>
               </select>
             </div>
-            <input type="range" id="fs-kanji" min="12" max="56" value="33" class="w-full accent-green-500">
+            <input type="range" id="fs-kanji" min="12" max="56" value="24" class="w-full accent-green-500">
           </div>
 
           <div class="bg-[#151517] p-3 rounded-xl border border-gray-700">
@@ -316,7 +329,7 @@
               <option value="sans-serif">Cơ bản (Sans-serif)</option>
               <option value="serif">Có chân (Serif)</option>
             </select>
-            <input type="range" id="fs-mean" min="12" max="40" value="19" class="w-full accent-orange-500">
+            <input type="range" id="fs-mean" min="12" max="40" value="16" class="w-full accent-orange-500">
           </div>
 
           <!-- TIỆN ÍCH KHÁC -->
@@ -331,26 +344,30 @@
     <!-- ================= IMPORT MODAL ================= -->
     <div id="import-modal" class="absolute inset-0 bg-[#161722] z-[100] hidden flex-col w-full h-full overflow-hidden">
       <div class="flex justify-between items-center p-5 bg-[#1b1d29] border-b border-[#2a2c41] shrink-0">
-        <h2 class="text-lg font-bold text-white">Nhập dữ liệu <span class="text-xs font-normal text-gray-400 block mt-1">Chép và dán từ Knowt, Quizlet, Excel...</span></h2>
+        <h2 class="text-lg font-bold text-white">Nhập dữ liệu <span class="text-xs font-normal text-gray-400 block mt-1">Chép trực tiếp từ Quizlet, Knowt, Excel...</span></h2>
         <button id="btn-close-import" type="button" class="w-8 h-8 rounded-full bg-[#2a2c41] flex items-center justify-center hover:bg-[#3f4260] transition">✕</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-5 w-full mx-auto">
-        <textarea id="import-textarea" class="import-textarea-custom" placeholder="たべる (食べる)&#9;ăn&#10;のむ (飲む)&#9;uống"></textarea>
+        <textarea id="import-textarea" class="import-textarea-custom" placeholder="さきます&#10;咲きます&#9;[Tự đt] nở (hoa)&#10;かわります&#10;変わります&#9;[Tự đt] thay đổi, đổi"></textarea>
 
         <div id="su_lua_chon" class="grid grid-cols-2 gap-4 text-sm">
-          <div class="flex flex-col gap-3">
-            <label class="font-bold text-white mb-1">Giữa từ và định nghĩa</label>
-            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="term_def" value="tab" checked> Tab</label>
-            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="term_def" value="comma"> Phẩy</label>
+          <div class="flex flex-col gap-2.5">
+            <label class="font-bold text-white mb-0.5">Giữa từ và định nghĩa</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="term_def" value="quizz" checked> Quizz (2 dòng từ + Tab)
+            </label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="term_def" value="tab"> Tab
+            </label>
             <label class="radio-custom flex items-center gap-2 cursor-pointer">
               <input type="radio" name="term_def" value="custom">
               <input type="text" id="custom-term-def" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] w-20 text-white placeholder-gray-500" placeholder="Khác">
             </label>
           </div>
 
-          <div class="flex flex-col gap-3">
-            <label class="font-bold text-white mb-1">Giữa các thẻ</label>
+          <div id="card-sep-group" class="flex flex-col gap-2.5 transition-opacity">
+            <label class="font-bold text-white mb-0.5">Giữa các thẻ</label>
             <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="card_sep" value="newline" checked> Dòng mới</label>
             <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="card_sep" value="semicolon"> Chấm phẩy</label>
             <label class="radio-custom flex items-center gap-2 cursor-pointer">
@@ -358,6 +375,10 @@
               <input type="text" id="custom-card-sep" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] w-20 text-white placeholder-gray-500" placeholder="Khác">
             </label>
           </div>
+
+          <p id="quizz-mode-hint" class="col-span-2 text-xs text-[#3ca3f0] bg-[#1c2c36]/70 border border-[#3ca3f0]/30 rounded-lg px-3 py-2">
+            Chế độ Quizz tự ghép: dòng Hiragana ↵ dòng Kanji + Tab + Nghĩa (vẫn đọc được thẻ chỉ có 1 dòng từ và nghĩa nhiều dòng).
+          </p>
         </div>
 
         <div class="preview_zone">
