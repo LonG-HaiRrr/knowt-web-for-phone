@@ -1,232 +1,456 @@
 @import url('https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap');
 
 :root {
-  /* Set mặc định Hira là 50px và in đậm */
-  --fs-hira: 50px;
+  /* Mặc định cho điện thoại (JS inline style sẽ ghi đè khi bạn kéo thanh trượt) */
+  --fs-hira: 44px;
   --ff-hira: sans-serif;
-  --fw-hira: bold; 
-  
-  /* Kanji mặc định bình thường */
-  --fs-kanji: 33px;
+  --fw-hira: bold;
+
+  --fs-kanji: 28px;
   --ff-kanji: sans-serif;
   --fw-kanji: normal;
-  
-  --fs-mean: 19px;
+
+  --fs-mean: 18px;
   --ff-mean: sans-serif;
 }
-h6{
-  padding-bottom: 0px !important;
+
+h6 {
+  padding-bottom: 0 !important;
 }
 
-body { -webkit-tap-highlight-color: transparent; }
-::-webkit-scrollbar { display: none; }
+body {
+  -webkit-tap-highlight-color: transparent;
+}
 
-/* Bổ sung thuộc tính font-weight gọi biến vừa tạo */
-#q-hira { font-size: var(--fs-hira) !important; font-family: var(--ff-hira) !important; font-weight: var(--fw-hira) !important; }
-#q-kanji { font-size: var(--fs-kanji) !important; font-family: var(--ff-kanji) !important; font-weight: var(--fw-kanji) !important; }
-.meaning-text { font-size: var(--fs-mean) !important; font-family: var(--ff-mean) !important; }
+::-webkit-scrollbar {
+  display: none;
+}
 
-.option-btn { transition: all 0.2s ease; }
-.option-btn:active:not(:disabled) { transform: scale(0.98); }
-.option-btn.correct { border-color: #4ade80 !important; background-color: rgba(74, 222, 128, 0.05) !important; }
-.option-btn.correct .icon { background-color: #4ade80 !important; color: #111 !important; }
-.option-btn.wrong { border-color: #f87171 !important; background-color: rgba(248, 113, 113, 0.05) !important; opacity: 0.6; }
-.option-btn.wrong .icon { background-color: #f87171 !important; color: white !important; }
-#settings-content.open { transform: translateY(0); }
+/* Luôn nghe theo biến CSS (để thanh kéo Settings hoạt động cả trên Mobile & PC) */
+#q-hira {
+  font-size: var(--fs-hira) !important;
+  font-family: var(--ff-hira) !important;
+  font-weight: var(--fw-hira) !important;
+}
+
+#q-kanji {
+  font-size: var(--fs-kanji) !important;
+  font-family: var(--ff-kanji) !important;
+  font-weight: var(--fw-kanji) !important;
+}
+
+.meaning-text {
+  font-size: var(--fs-mean) !important;
+  font-family: var(--ff-mean) !important;
+}
+
+/* Nút đáp án & trạng thái đúng/sai */
+.option-btn {
+  transition: all 0.2s ease;
+}
+
+.option-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.option-btn.correct {
+  border-color: #4ade80 !important;
+  background-color: rgba(74, 222, 128, 0.08) !important;
+}
+
+.option-btn.correct .icon {
+  background-color: #4ade80 !important;
+  color: #111 !important;
+}
+
+.option-btn.wrong {
+  border-color: #f87171 !important;
+  background-color: rgba(248, 113, 113, 0.08) !important;
+  opacity: 0.7;
+}
+
+.option-btn.wrong .icon {
+  background-color: #f87171 !important;
+  color: #fff !important;
+}
+
+#settings-content.open {
+  transform: translateY(0);
+}
+
+/* Trạng thái đồng bộ Cloud (Google Sheets) */
+.sync-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #a1a1aa;
+  background: #1c1c1e;
+  border: 1px solid #2c2c2e;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #52525b;
+  flex-shrink: 0;
+}
+
+.sync-dot.synced { background: #14d45e; }
+.sync-dot.syncing { background: #3ca3f0; animation: pulse-sync 1s infinite; }
+.sync-dot.error { background: #f87171; }
+.sync-dot.offline { background: #f59e0b; }
+
+@keyframes pulse-sync {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+/* Thanh chọn nhóm thư mục */
+.group-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.group-chip {
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #1c1c1e;
+  color: #a1a1aa;
+  border: 1px solid #2c2c2e;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.group-chip:hover {
+  border-color: #52525b;
+  color: #fff;
+}
+
+.group-chip.active {
+  background: rgba(20, 212, 94, 0.14);
+  border-color: #14d45e;
+  color: #14d45e;
+}
+
+.group-section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 10px;
+  margin-bottom: 4px;
+  padding: 0 4px;
+  grid-column: 1 / -1;
+}
+
+/* Thẻ bài học trong Lobby */
+.deck-card {
+  width: 100%;
+  background-color: #1c1c1e;
+  border: 1.5px solid #2c2c2e;
+  border-radius: 16px;
+  padding: 16px 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.12s ease;
+  cursor: pointer;
+}
+
+.deck-card:hover {
+  background-color: #242426;
+  border-color: #3f3f46;
+}
+
+.deck-card:active {
+  transform: scale(0.99);
+}
+
+.deck-progress-track {
+  width: 100%;
+  height: 5px;
+  background: #2c2c2e;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.deck-progress-fill {
+  height: 100%;
+  background: #14d45e;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* Badge SRS */
+.srs-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.srs-due {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+}
+
+.srs-new {
+  background: rgba(60, 163, 240, 0.15);
+  color: #3ca3f0;
+}
+
+.srs-learned {
+  background: rgba(20, 212, 94, 0.15);
+  color: #14d45e;
+}
+
+/* Thông báo ngắn sau mỗi câu trả lời */
+#srs-feedback {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  min-height: 18px;
+  margin-bottom: 10px;
+}
+
+/* Toast thông báo nổi (không chặn thao tác) */
+#app-toast {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #27272a;
+  color: #fff;
+  border: 1px solid #3f3f46;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 200;
+  max-width: 90%;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+}
+
+#app-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 
 /* Giao diện Import Modal */
-#import-modal { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-.radio-custom input[type="radio"] { accent-color: #5865f2; width: 16px; height: 16px; }
+#import-modal {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.radio-custom input[type="radio"] {
+  accent-color: #5865f2;
+  width: 16px;
+  height: 16px;
+}
 
 .import-preview-container {
-  width: 100%;                /* w-full: Chiều rộng 100% */
-  height: 800px !important;
-  flex: 1;                    /* flex-1: Chiếm phần không gian còn lại nếu nằm trong thẻ flex cha */
-  background-color: #000000;  /* bg-black: Nền đen */
-  border-radius: 8px;         /* rounded-lg: Bo góc khoảng 8px (0.5rem) */
-  border: 1px solid #2a2c41;  /* border border-[#2a2c41]: Viền dày 1px với mã màu cụ thể */
-  padding: 16px;              /* p-4: Khoảng cách đệm bên trong 16px (1rem) */
-  overflow-y: auto;           /* overflow-y-auto: Hiển thị thanh cuộn dọc nếu nội dung bị tràn */
-  
-  /* Thiết lập Flexbox bên trong box */
-  display: flex;              /* flex: Kích hoạt flexbox */
-  flex-direction: column;     /* flex-col: Sắp xếp các phần tử con theo chiều dọc */
-  gap: 8px;                   /* gap-2: Khoảng cách giữa các phần tử con là 8px (0.5rem) */
+  width: 100%;
+  min-height: 220px;
+  max-height: 400px;
+  flex: 1;
+  background-color: #000000;
+  border-radius: 8px;
+  border: 1px solid #2a2c41;
+  padding: 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .import-textarea-custom {
-  width: 100%;                  
-  min-height: 192px;            /* Thay height thành min-height */
-  flex-shrink: 0;               /* QUAN TRỌNG: Cấm Flexbox bóp nhỏ khung này */
-  
-  background-color: #1a1b27;    
-  border: 1px solid #2a2c41;    
-  border-radius: 8px;           
-  padding: 16px;                
-  color: #ffffff;               
-  outline: none;                
-  font-family: sans-serif;      
-  resize: none;                 
-  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05); 
-  transition: border-color 0.2s ease-in-out; 
+  width: 100%;
+  min-height: 192px;
+  flex-shrink: 0;
+  background-color: #1a1b27;
+  border: 1px solid #2a2c41;
+  border-radius: 8px;
+  padding: 16px;
+  color: #ffffff;
+  outline: none;
+  font-family: sans-serif;
+  resize: none;
+  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s ease-in-out;
 }
 
-/* Xử lý focus:border-[#5865f2] - Đổi màu viền khi click vào */
 .import-textarea-custom:focus {
   border-color: #5865f2;
 }
 
-/* Xử lý placeholder-gray-600 - Đổi màu chữ của phần placeholder */
 .import-textarea-custom::placeholder {
-  color: #4b5563;               /* Mã màu xám 600 chuẩn của Tailwind */
+  color: #4b5563;
 }
 
-#su_lua_chon{
-  padding-left: 50px;
+#su_lua_chon {
+  padding-left: 24px;
 }
 
 .quiz-body-container {
-  flex: 1;                    /* flex-1: Chiếm toàn bộ không gian còn lại của phần tử cha */
-  display: flex;              /* flex: Kích hoạt mô hình Flexbox */
-  flex-direction: column;     /* flex-col: Xếp các phần tử con theo chiều dọc từ trên xuống */
-  overflow: hidden;           /* overflow-hidden: Ẩn đi các nội dung bị tràn ra ngoài khung */
-  
-  /* padding (Trên - Phải - Dưới - Trái) tương đương pt-2 px-4 pb-6 của Tailwind */
-  padding: 8px 16px 8px 16px; 
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px 16px 8px 16px;
 }
 
 .zone_logo {
-    display: flex;          /* Dàn các thẻ con nằm ngang trên cùng một dòng */
-    align-items: center;    /* Căn giữa các thẻ con theo chiều dọc (đứa bé sẽ nằm giữa đứa lớn) */
-    gap: 55px;              /* (Tùy chọn) Tạo khoảng cách giữa các thẻ con cho đẹp mắt */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 /* =========================================
-   GIAO DIỆN PC / LAPTOP (Màn hình > 1024px)
-   Giữ nguyên 100% mobile, chỉ bóp lại trên PC
+   GIAO DIỆN PC / LAPTOP (Màn hình >= 1000px)
 ========================================= */
 @media (min-width: 1000px) {
-  /* 1. Mở rộng khung giới hạn chính ra như một cửa sổ lớn */
+  /* Nâng mặc định chữ cho PC mà vẫn để thanh trượt JS ghi đè được */
+  :root {
+    --fs-hira: 56px;
+    --fs-kanji: 40px;
+    --fs-mean: 20px;
+    --fw-hira: 600;
+  }
+
   #mobile-frame {
     max-width: 1200px !important;
-    height: 90vh !important;
+    height: 92vh !important;
     border-radius: 24px;
     border: 1px solid #333 !important;
     background-color: #1a1a1a;
   }
 
-  /* 2. ====== LOBBY SCREEN PC ====== */
   #lobby-screen {
-    padding: 40px 60px !important;
+    padding: 36px 56px !important;
   }
+
   .zone_logo {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
-  /* Sắp xếp danh sách bài học thành dạng lưới (Grid) 3 cột */
+
   #deck-list {
     display: grid !important;
     grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-  }
-  /* Thu gọn thanh công cụ tìm kiếm */
-  .flex.gap-2.mb-6.shrink-0 {
-    max-width: 500px; 
+    gap: 16px;
+    align-content: start;
   }
 
-  /* 3. ====== QUIZ SCREEN PC (GIỐNG ẢNH BẠN GỬI) ====== */
+  .lobby-toolbar {
+    max-width: 620px;
+  }
+
   #quiz-screen {
     padding: 20px !important;
   }
+
   .quiz-body-container {
-    padding: 20px 60px !important;
-  }
-  .quiz-body-container > div {
-    background-color: #1a1a1a !important; /* Đổi màu nền card tối lại */
-    border: none !important;
-    padding: 40px 80px !important;
+    padding: 16px 56px !important;
   }
 
-  /* Ẩn nút loa bự ở giữa màn hình, giữ nút nhỏ góc trên */
+  .quiz-body-container > div {
+    background-color: #1a1a1a !important;
+    border: none !important;
+    padding: 36px 72px !important;
+  }
+
   .nut_to {
     display: none !important;
   }
 
-  /* Text Câu Hỏi (Kanji/Hira) to hơn và giãn cách chuẩn như ảnh */
   #q-hira {
-    font-size: 56px !important;
-    margin-bottom: 30px !important;
-    font-weight: 500 !important;
-  }
-  #q-kanji {
-    font-size: 48px !important;
+    margin-bottom: 20px !important;
   }
 
-  /* Lưới 4 đáp án (Grid 2x2) */
   #options-container {
     display: grid !important;
-    grid-template-columns: 1fr 1fr; /* Chia 2 cột bằng nhau */
+    grid-template-columns: 1fr 1fr;
     gap: 16px;
     position: relative;
-    margin-top: 60px !important;
+    margin-top: 48px !important;
   }
 
-  /* Thêm dòng chữ "Select the matching definition" y hệt ảnh */
   #options-container::before {
     content: "Select the matching definition";
     position: absolute;
-    top: -40px;
+    top: -36px;
     left: 0;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
-    color: #ffffff;
+    color: #d4d4d8;
   }
 
-  /* Style từng nút đáp án */
   .option-btn {
-    position: relative; /* Dùng để ghim cố định số 1,2,3,4 bên trái */
-    background-color: #222222 !important; 
-    border: 1px solid #3a3a3c !important; 
+    position: relative;
+    background-color: #222222 !important;
+    border: 1px solid #3a3a3c !important;
     border-radius: 12px !important;
-    min-height: 80px;
+    min-height: 82px;
     display: flex !important;
     align-items: center !important;
-    justify-content: center !important; /* Ép chữ đáp án luôn nằm chính giữa */
-    padding: 10px 50px !important;
+    justify-content: center !important;
+    padding: 12px 50px !important;
   }
-  
+
   .option-btn:hover:not(:disabled) {
     background-color: #2a2a2a !important;
     border-color: #666 !important;
   }
 
-  /* Badge icon số (1, 2, 3, 4) ghim cứng vào mép trái như ảnh */
   .option-btn .icon {
     position: absolute;
-    left: 16px; 
+    left: 16px;
     width: 28px !important;
     height: 28px !important;
-    background-color: #e4e4e7 !important; /* Trắng xám */
-    color: #18181b !important; /* Chữ số đen */
+    background-color: #e4e4e7 !important;
+    color: #18181b !important;
     border-radius: 50% !important;
     font-size: 14px !important;
   }
 
-  /* Chữ nghĩa (Meaning) luôn căn giữa tuyệt đối */
   .option-btn .meaning-text {
     text-align: center !important;
     width: 100% !important;
-    font-size: 20px !important;
     font-weight: 500;
   }
-  
-  /* Modal Settings & Import mở rộng trên PC */
+
   #import-modal > div:nth-child(2) {
     max-width: 1000px !important;
   }
+
   #settings-content {
-    max-width: 600px;
-    margin: 0 auto;
+    max-width: 620px;
+    margin: 0 auto 20px auto;
     border-radius: 24px !important;
-    margin-bottom: 20px;
+  }
+
+  #su_lua_chon {
+    padding-left: 50px;
   }
 }
