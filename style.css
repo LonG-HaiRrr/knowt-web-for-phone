@@ -33,9 +33,17 @@ body {
 #progress-list-scroll,
 #quiz-card-box,
 #settings-content,
-.import-preview-container {
+#lv-guide-content .overflow-y-auto,
+.import-preview-container,
+.guide-table-wrap {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+}
+
+/* Đảm bảo trạng thái ẩn không bị ghi đè bởi class display */
+.answer-overlay.hidden,
+#lv-guide-modal.hidden {
+  display: none !important;
 }
 
 /* ================= THANH LOGO & TRẠNG THÁI CLOUD ================= */
@@ -141,7 +149,7 @@ body {
   text-overflow: ellipsis;
 }
 
-/* ================= CHIP LỌC THƯ MỤC & MỨC ĐỘ (Lv0, Lv1, Lv2, Lv3, Lv5) ================= */
+/* ================= CHIP LỌC THƯ MỤC & MỨC ĐỘ (Lv0–Lv3, Lv5, Lv6, Lv8–Lv10) ================= */
 .group-chips {
   display: flex;
   align-items: center;
@@ -189,8 +197,12 @@ body {
 .group-chip[data-filter="lv2"].active { background: rgba(251, 146, 60, 0.14); border-color: #fb923c; color: #fb923c; }
 .group-chip[data-filter="lv3"].active { background: rgba(250, 204, 21, 0.14); border-color: #facc15; color: #facc15; }
 .group-chip[data-filter="lv5"].active { background: rgba(20, 212, 94, 0.14); border-color: #14d45e; color: #14d45e; }
-.group-chip[data-filter="due"].active { background: rgba(59, 130, 246, 0.16); border-color: #60a5fa; color: #60a5fa; }
-.group-chip[data-filter="hard"].active { background: rgba(239, 68, 68, 0.16); border-color: #ef4444; color: #fca5a5; }
+.group-chip[data-filter="lv6"].active { background: rgba(45, 212, 191, 0.16); border-color: #2dd4bf; color: #2dd4bf; }
+.group-chip[data-filter="lv8"].active { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #38bdf8; }
+.group-chip[data-filter="lv9"].active { background: rgba(129, 140, 248, 0.16); border-color: #818cf8; color: #a5b4fc; }
+.group-chip[data-filter="lv10"].active { background: rgba(192, 132, 252, 0.18); border-color: #c084fc; color: #d8b4fe; }
+.group-chip[data-filter="due"].active { background: rgba(59, 130, 246, 0.2); border-color: #60a5fa; color: #93c5fd; }
+.group-chip[data-filter="hard"].active { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fca5a5; }
 
 /* ================= TIÊU ĐỀ NHÓM & THẺ BÀI HỌC (LOBBY) ================= */
 .group-section-title {
@@ -250,7 +262,7 @@ body {
   color: #3ca3f0;
 }
 
-/* ================= THANH PHÂN BỐ & BADGE MỨC ĐỘ (Lv0, Lv1, Lv2, Lv3, Lv5) ================= */
+/* ================= THANH PHÂN BỐ & BADGE MỨC ĐỘ (Lv0–Lv3, Lv5, Lv6, Lv8–Lv10) ================= */
 .lv-dist-bar {
   display: flex;
   width: 100%;
@@ -260,6 +272,10 @@ body {
   background: #27272b;
 }
 
+.lv-seg-10 { background: #c084fc; transition: width 0.25s ease; }
+.lv-seg-9 { background: #818cf8; transition: width 0.25s ease; }
+.lv-seg-8 { background: #38bdf8; transition: width 0.25s ease; }
+.lv-seg-6 { background: #2dd4bf; transition: width 0.25s ease; }
 .lv-seg-5 { background: #14d45e; transition: width 0.25s ease; }
 .lv-seg-3 { background: #facc15; transition: width 0.25s ease; }
 .lv-seg-2 { background: #fb923c; transition: width 0.25s ease; }
@@ -282,8 +298,13 @@ body {
 .lv-2 { background: rgba(251, 146, 60, 0.16); color: #fb923c; }
 .lv-3 { background: rgba(250, 204, 21, 0.16); color: #facc15; }
 .lv-5 { background: rgba(20, 212, 94, 0.16); color: #14d45e; }
-.srs-due { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+.lv-6 { background: rgba(45, 212, 191, 0.18); color: #2dd4bf; }
+.lv-8 { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+.lv-9 { background: rgba(129, 140, 248, 0.18); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.32); }
+.lv-10 { background: rgba(192, 132, 252, 0.22); color: #d8b4fe; border: 1px solid rgba(192, 132, 252, 0.35); }
+.srs-due { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.28); }
 .srs-hard { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+.srs-cross { background: rgba(192, 132, 252, 0.16); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.4); }
 
 /* ================= THẺ TỪ TRONG TRANG TIẾN ĐỘ ================= */
 .word-progress-card {
@@ -303,6 +324,10 @@ body {
 .word-progress-card.lv-border-2 { border-left-color: #fb923c; }
 .word-progress-card.lv-border-3 { border-left-color: #facc15; }
 .word-progress-card.lv-border-5 { border-left-color: #14d45e; }
+.word-progress-card.lv-border-6 { border-left-color: #2dd4bf; }
+.word-progress-card.lv-border-8 { border-left-color: #38bdf8; }
+.word-progress-card.lv-border-9 { border-left-color: #818cf8; }
+.word-progress-card.lv-border-10 { border-left-color: #c084fc; }
 
 .word-action-btn {
   padding: 4px 8px;
@@ -353,6 +378,7 @@ body {
   border-radius: 20px;
   padding: 14px;
   min-height: 0;
+  touch-action: pan-y;
 }
 
 .deck-badge-mini {
@@ -399,15 +425,23 @@ body {
   font-weight: var(--fw-kanji);
 }
 
+#options-container {
+  touch-action: pan-y;
+}
+
 .option-btn {
+  position: relative;
   border-radius: 14px;
   padding: 11px 12px;
   gap: 11px;
-  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
   min-height: 52px;
+  touch-action: pan-y; /* Cho phép kéo/cuộn dọc từ bất kỳ đáp án nào */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.option-btn:active:not(:disabled) {
+.option-btn:active:not(:disabled):not(.is-locked) {
   transform: scale(0.985);
 }
 
@@ -436,6 +470,31 @@ body {
   color: #052e16 !important;
 }
 
+/* Đáp án đúng sau khi trả lời: bấm trực tiếp để sang thẻ tiếp, vẫn kéo cuộn bình thường */
+.option-btn.correct.is-next-trigger {
+  cursor: pointer !important;
+  padding-bottom: 26px;
+  box-shadow: 0 0 0 1px rgba(20, 212, 94, 0.5), 0 4px 14px rgba(20, 212, 94, 0.14);
+}
+
+.option-btn.correct.is-next-trigger:hover {
+  background: rgba(20, 212, 94, 0.22) !important;
+  border-color: #4ade80 !important;
+}
+
+.option-btn.correct.is-next-trigger::after {
+  content: "Chạm để tiếp ➔";
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #4ade80;
+  opacity: 0.92;
+  pointer-events: none;
+}
+
 .option-btn.wrong {
   background: rgba(239, 68, 68, 0.16) !important;
   border-color: #ef4444 !important;
@@ -444,6 +503,15 @@ body {
 .option-btn.wrong .icon {
   background: #ef4444 !important;
   color: #ffffff !important;
+}
+
+/* Khóa thao tác chọn lại nhưng KHÔNG dùng disabled HTML để vẫn vuốt/cuộn mượt trên mobile */
+.option-btn.is-locked {
+  cursor: default;
+}
+
+.option-btn.is-locked:not(.correct):not(.wrong) {
+  opacity: 0.72;
 }
 
 .option-btn:disabled {
@@ -522,6 +590,66 @@ body {
 @keyframes overlaySlideDown {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ================= HƯỚNG DẪN LEVEL & CƠ CHẾ LẶP LẠI ================= */
+#lv-guide-modal {
+  backdrop-filter: blur(4px);
+}
+
+#lv-guide-content {
+  animation: guidePopIn 0.18s ease-out;
+}
+
+@keyframes guidePopIn {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.guide-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #30303a;
+  border-radius: 12px;
+  background: #131317;
+}
+
+.guide-table {
+  width: 100%;
+  min-width: 410px;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.guide-table thead th {
+  background: #202029;
+  color: #d4d4d8;
+  font-weight: 700;
+  padding: 8px 9px;
+  border-bottom: 1px solid #34343f;
+  white-space: nowrap;
+}
+
+.guide-table tbody td {
+  padding: 7px 9px;
+  border-bottom: 1px solid #24242d;
+  color: #e4e4e7;
+  vertical-align: top;
+  line-height: 1.4;
+}
+
+.guide-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+#lv-guide-content code {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  padding: 1px 4px;
+  font-size: 0.92em;
+  color: #e4e4e7;
 }
 
 /* ================= SETTINGS MODAL ================= */
@@ -615,6 +743,10 @@ body {
   #progress-search {
     font-size: 13px;
   }
+
+  .deck-badge-mini {
+    max-width: 140px;
+  }
 }
 
 /* ================= GIAO DIỆN MÁY TÍNH / TABLET (≥ 640px) ================= */
@@ -664,6 +796,10 @@ body {
   .option-btn {
     min-height: 68px;
     padding: 14px 16px;
+  }
+
+  .option-btn.correct.is-next-trigger {
+    padding-bottom: 28px;
   }
 
   .answer-overlay {
