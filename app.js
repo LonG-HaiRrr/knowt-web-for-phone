@@ -3,7 +3,7 @@
 
   // ================= CẤU HÌNH MẶC ĐỊNH =================
   // URL Web App Google Apps Script (/exec) của bạn
-  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmJE/exec';
+  const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzpZOWMNyASBKkNQKHRWJOV-sckHMmG75JEFa6IQkxPNP0p5gimG05hHfD8X5w0mXfe/exec';
   const DEFAULT_SYNC_TOKEN = '';
 
   const STORAGE_KEYS = {
