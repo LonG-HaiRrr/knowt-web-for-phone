@@ -29,6 +29,7 @@
 
   const PROGRESS_PAGE_STEP = 80;
   const MAX_CROSS_DECK_FETCHES = 10;
+  const IMPORT_PREVIEW_LIMIT = 150;
 
   const DEFAULT_SETTINGS = {
     questionLimit: 20,
@@ -2525,7 +2526,7 @@
     }, 280);
   }
 
-  // ================= IMPORT MODAL (QUIZZ 2 DÒNG TỪ + TAB / TAB / TÙY CHỌN) =================
+  // ================= IMPORT MODAL (QUIZLET ++/** | KNOWT 808/\n\n | TÙY CHỌN) =================
   let parsedImportData = [];
 
   function openImport() {
@@ -2546,124 +2547,147 @@
     return checked ? checked.value : 'quizz';
   }
 
+  // Giải mã ký tự thoát người dùng gõ trong ô Tùy chỉnh (\n, \n\n, \t, \r, \\)
+  function decodeEscapes(raw) {
+    return String(raw ?? '').replace(/\\r\\n|\\([\\ntr])/g, (match, ch) => {
+      if (match === '\\r\\n') return '\n';
+      if (ch === 'n' || ch === 'r') return '\n';
+      if (ch === 't') return '\t';
+      return '\\';
+    });
+  }
+
   function getDelimiter(name, customId) {
     const checked = document.querySelector(`input[name="${name}"]:checked`);
-    const selected = checked ? checked.value : (name === 'term_def' ? 'quizz' : 'newline');
+    const selected = checked ? checked.value : (name === 'term_def' ? 'tab' : 'newline');
     if (selected === 'tab') return '\t';
     if (selected === 'comma') return ',';
     if (selected === 'newline') return '\n';
     if (selected === 'semicolon') return ';';
-    return $(customId).value || (name === 'term_def' ? '\t' : '\n');
+    if (selected === 'custom') return decodeEscapes($(customId).value);
+    return '';
   }
 
   function updateImportModeUI() {
-    const isQuizz = getTermDefMode() === 'quizz';
+    const mode = getTermDefMode();
+    const isPreset = mode === 'quizz' || mode === 'knowt';
     const cardSepGroup = $('card-sep-group');
     const hint = $('quizz-mode-hint');
     const textarea = $('import-textarea');
 
     if (cardSepGroup) {
-      cardSepGroup.classList.toggle('opacity-40', isQuizz);
-      cardSepGroup.classList.toggle('pointer-events-none', isQuizz);
+      cardSepGroup.classList.toggle('opacity-40', isPreset);
+      cardSepGroup.classList.toggle('pointer-events-none', isPreset);
     }
-    if (hint) hint.classList.toggle('hidden', !isQuizz);
+
+    if (hint) {
+      if (mode === 'quizz') {
+        hint.textContent = 'Quizlet: Hira/Kata xuống dòng Kanji (lặp 2 lần nếu không có kanji tự lọc gọn) ++ nghĩa & giải thích kanji ** (dính liền hoặc xuống dòng đều được, thẻ cuối không cần **).';
+      } else if (mode === 'knowt') {
+        hint.textContent = 'Knowt: Khớp đúng mẫu 808 tách Từ–Nghĩa và dòng trống (\\n\\n) tách giữa các thẻ như trên Knowt.';
+      } else {
+        hint.textContent = 'Chế độ tự tách: Hỗ trợ 2 dòng Hira/Kanji hoặc dạng "hira (kanji)". Trong ô Tùy chỉnh gõ được \\n, \\n\\n, \\t.';
+      }
+      hint.classList.remove('hidden');
+    }
+
     if (textarea) {
-      textarea.placeholder = isQuizz
-        ? 'さきます\n咲きます\t[Tự đt] nở (hoa)\nかわります\n変わります\t[Tự đt] thay đổi, đổi'
-        : 'たべる (食べる)\tăn\nのむ (飲む)\tuống';
+      if (mode === 'quizz') {
+        textarea.placeholder = 'こんや\n今夜 ++ Tối nay\n今 : kim (bây giờ)\n夜 : dạ (buổi tối) **テレビ\nテレビ ++ Tivi';
+      } else if (mode === 'knowt') {
+        textarea.placeholder = 'かじ\n火事808hỏa hoạn, cháy nhà\n火:hỏa(lửa)\n事:sự(việc)\n\nじこ\n事故808tai nạn, sự cố\n事:sự(việc)\n故:cố(tai nạn)';
+      } else {
+        textarea.placeholder = 'たべる (食べる)\tăn\nのむ (飲む)\tuống';
+      }
     }
   }
 
   function splitParenTerm(termRaw) {
     const match = termRaw.match(/^([^\(（]*?)\s*[\(（]([^\)）]+)[\)）]\s*$/);
-    if (match) return { hira: match[1].trim(), kanji: match[2].trim() };
+    if (match) {
+      const hira = match[1].trim();
+      const kanji = match[2].trim();
+      return { hira, kanji: kanji === hira ? '' : kanji };
+    }
     return { hira: termRaw, kanji: '' };
   }
 
-  function isLikelyMeaningLine(line) {
-    const s = (line || '').trim();
-    if (!s) return false;
-    if (/[:：]/.test(s)) return true;
-    if (/^[\[\(\-•*+]/.test(s)) return true;
-    if (/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(s)) return true;
-    return false;
+  // Hỗ trợ từ 2 dòng (Hira \n Kanji), từ không có Kanji lặp 2 lần, và dạng "hira (kanji)"
+  function splitTermHiraKanji(termRaw) {
+    const lines = String(termRaw || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (lines.length === 0) return { hira: '', kanji: '' };
+    if (lines.length === 1) return splitParenTerm(lines[0]);
+
+    const hira = lines[0];
+    const kanjiRaw = lines.slice(1).join(' ');
+    return {
+      hira,
+      kanji: kanjiRaw === hira ? '' : kanjiRaw
+    };
   }
 
-  function parseQuizzText(text) {
-    const lines = text.split('\n');
+  function cleanMeaningText(raw) {
+    return String(raw || '')
+      .split('\n')
+      .map((line) => line.trim())
+      .join('\n')
+      .trim();
+  }
+
+  function splitByCardDelimiter(text, cardSep) {
+    if (!cardSep) return [];
+    // \n\n hoặc nhiều dòng xuống dòng -> chịu được dòng trống có lẫn dấu cách/tab
+    if (/^\n{2,}$/.test(cardSep)) return text.split(/\n[ \t]*\n+/);
+    if (cardSep === '\n') return text.split(/\n+/);
+    return text.split(cardSep);
+  }
+
+  function parseDelimitedCards(text, termDefSep, cardSep) {
     const cards = [];
-    let buffer = [];
+    let skipped = 0;
+    const rawCards = splitByCardDelimiter(text, cardSep);
 
-    lines.forEach((rawLine) => {
-      const trimmed = rawLine.trim();
-      if (!trimmed) {
-        if (buffer.length > 0 && cards.length > 0) {
-          cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
-          buffer = [];
-        }
+    rawCards.forEach((raw) => {
+      const cleanedRaw = raw.trim();
+      if (!cleanedRaw) return;
+
+      const sepIdx = cleanedRaw.indexOf(termDefSep);
+      if (sepIdx === -1) {
+        skipped += 1;
         return;
       }
 
-      const tabIdx = rawLine.indexOf('\t');
-      if (tabIdx === -1) {
-        buffer.push(trimmed);
+      const termRaw = cleanedRaw.slice(0, sepIdx);
+      const meaningRaw = cleanedRaw.slice(sepIdx + termDefSep.length);
+      const { hira, kanji } = splitTermHiraKanji(termRaw);
+      const meaning = cleanMeaningText(meaningRaw);
+
+      if (!hira || !meaning) {
+        skipped += 1;
         return;
       }
 
-      const left = rawLine.slice(0, tabIdx).trim();
-      const right = rawLine.slice(tabIdx + 1).trim();
-      const hasParenPair = /^([^\(（]+?)\s*[\(（]([^\)）]+)[\)）]\s*$/.test(left);
-      let termLines = [];
-
-      if (buffer.length > 0) {
-        if (cards.length > 0 && (left === '' || hasParenPair)) {
-          if (left === '') termLines = buffer.slice();
-          else cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
-          buffer = [];
-        } else if (cards.length > 0) {
-          const prevMeaningLines = buffer.slice(0, -1);
-          const candidate = buffer[buffer.length - 1];
-          if (prevMeaningLines.length > 0) {
-            cards[cards.length - 1].meaning += '\n' + prevMeaningLines.join('\n');
-          }
-          if (isLikelyMeaningLine(candidate)) {
-            cards[cards.length - 1].meaning += '\n' + candidate;
-          } else {
-            termLines.push(candidate);
-          }
-          buffer = [];
-        } else {
-          termLines = buffer.slice();
-          buffer = [];
-        }
-      }
-
-      if (left) termLines.push(left);
-      if (termLines.length === 0 || !right) return;
-
-      let hira = '';
-      let kanji = '';
-      if (termLines.length >= 2) {
-        hira = termLines[0];
-        kanji = termLines.slice(1).join(' ');
-      } else {
-        const split = splitParenTerm(termLines[0]);
-        hira = split.hira;
-        kanji = split.kanji;
-      }
-
-      cards.push({ id: cards.length + 1, hira_kata: hira, kanji, meaning: right });
+      cards.push({
+        id: cards.length + 1,
+        hira_kata: hira,
+        kanji,
+        meaning
+      });
     });
 
-    if (buffer.length > 0 && cards.length > 0) {
-      cards[cards.length - 1].meaning += '\n' + buffer.join('\n');
-    }
-    return cards;
+    return { cards, skipped };
   }
 
   function renderImportPreview() {
     updateImportModeUI();
-    const text = $('import-textarea').value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const text = $('import-textarea').value
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .replace(/[\u200B\uFEFF]/g, '');
     const mode = getTermDefMode();
     const previewBox = $('import-preview-box');
     const previewCount = $('preview-count');
@@ -2675,26 +2699,40 @@
       return;
     }
 
-    parsedImportData = [];
+    let termDefSep = '';
+    let cardSep = '';
+
     if (mode === 'quizz') {
-      parsedImportData = parseQuizzText(text);
+      termDefSep = '++';
+      cardSep = '**';
+    } else if (mode === 'knowt') {
+      termDefSep = '808';
+      cardSep = '\n\n';
     } else {
-      const termDefSep = getDelimiter('term_def', 'custom-term-def');
-      const cardSep = getDelimiter('card_sep', 'custom-card-sep');
-      const rawCards = text.split(cardSep).filter((c) => c.trim() !== '');
-      rawCards.forEach((raw) => {
-        const parts = raw.split(termDefSep);
-        if (parts.length < 2) return;
-        const termRaw = parts[0].trim();
-        const meaning = parts.slice(1).join(termDefSep).trim();
-        if (!termRaw || !meaning) return;
-        const { hira, kanji } = splitParenTerm(termRaw);
-        parsedImportData.push({ id: parsedImportData.length + 1, hira_kata: hira, kanji, meaning });
-      });
+      termDefSep = getDelimiter('term_def', 'custom-term-def');
+      cardSep = getDelimiter('card_sep', 'custom-card-sep');
     }
 
+    if (!termDefSep) {
+      parsedImportData = [];
+      previewBox.innerHTML = '<p class="text-amber-300 text-sm">Hãy nhập ký tự tách Từ – Nghĩa vào ô Tùy chỉnh (vd: 808, ++, \\t).</p>';
+      previewCount.textContent = '0 thẻ';
+      return;
+    }
+
+    if (!cardSep) {
+      parsedImportData = [];
+      previewBox.innerHTML = '<p class="text-amber-300 text-sm">Hãy nhập ký tự tách giữa các thẻ vào ô Tùy chỉnh (vd: \\n\\n, **, //).</p>';
+      previewCount.textContent = '0 thẻ';
+      return;
+    }
+
+    const { cards, skipped } = parseDelimitedCards(text, termDefSep, cardSep);
+    parsedImportData = cards;
+
+    const shownCards = parsedImportData.slice(0, IMPORT_PREVIEW_LIMIT);
     let html = '';
-    parsedImportData.forEach((card) => {
+    shownCards.forEach((card) => {
       html += `
         <div class="flex border-b border-[#2a2c41] pb-2 mb-2">
           <div class="w-1/2 pr-2 border-r border-[#2a2c41] break-words">
@@ -2706,8 +2744,14 @@
       `;
     });
 
-    previewBox.innerHTML = html || '<p class="text-red-400 text-sm">Không thể phân tích dữ liệu. Kiểm tra lại định dạng hoặc dấu Tab.</p>';
-    previewCount.textContent = `${parsedImportData.length} thẻ`;
+    if (parsedImportData.length > IMPORT_PREVIEW_LIMIT) {
+      html += `<p class="text-[11px] text-gray-400 text-center pt-1">Đang xem trước ${IMPORT_PREVIEW_LIMIT}/${parsedImportData.length} thẻ (file JSON vẫn lưu đầy đủ ${parsedImportData.length} thẻ).</p>`;
+    }
+
+    previewBox.innerHTML = html || '<p class="text-red-400 text-sm">Không phân tích được thẻ nào. Kiểm tra lại chế độ hoặc ký tự tách.</p>';
+    previewCount.textContent = skipped > 0
+      ? `${parsedImportData.length} thẻ (bỏ qua ${skipped} đoạn thiếu "${termDefSep}")`
+      : `${parsedImportData.length} thẻ`;
   }
 
   async function saveImportJson() {
