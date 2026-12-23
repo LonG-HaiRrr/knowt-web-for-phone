@@ -1,6 +1,6 @@
 // File được tự động sinh bởi code_python_tudongcapnhat_baihoc.py - KHÔNG SỬA TAY
 window.DECK_INDEX = {
-  "generatedAt": 1798030998910,
+  "generatedAt": 1798032400525,
   "totalGroups": 3,
   "totalDecks": 18,
   "totalCards": 4413,
