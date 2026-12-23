@@ -2,15 +2,14 @@
   'use strict';
 
 /* ============================================================================
-   KNOWT WEB FOR PHONE — app.js (FULL - ĐÃ SỬA TOÀN BỘ LỖI)
-   - Cấu hình & State toàn cục (đã sửa URL Google Apps Script)
+   KNOWT WEB FOR PHONE — app.js
+   - Cấu hình & State toàn cục (đã sửa sạch URL Google Apps Script /exec)
    - Lưu trữ localStorage (SRS schema 4, WORD_EDITS, Settings, SyncMeta)
    - Bộ máy SRS 9 bậc: Lv0, Lv1, Lv2, Lv3, Lv5, Lv6, Lv8, Lv9, Lv10
+   - Đồng nhất timestamp Unix giây & tách riêng thẻ chưa học khỏi thẻ đến hạn
    - Nạp tươi decks_index.js + JSON + Tự dọn bản sửa cục bộ khi JSON đã khớp
    - Đồng bộ hai chiều Google Sheets (SRS_DATA & WORD_EDITS)
-   - Lobby cây thư mục (#folder-nav) + Tìm kiếm + Sắp xếp + Ôn chéo (Round-Robin)
-   - Quiz trắc nghiệm SRS, thu gọn nghĩa dòng 1, ấn giữ bung chú thích, banner nổi
-   - Modal Sửa từ trực tiếp có xem trước + Modal Tiến độ + Import Knowt/Quizlet
+   - Điều hướng thư mục, Quiz, Tiến độ, Sửa từ, Audio & Import
 ============================================================================ */
 
 // ================= CẤU HÌNH & HẰNG SỐ =================
@@ -19,13 +18,26 @@ const DEFAULT_SYNC_TOKEN = '';
 
 const STORAGE_KEYS = {
   srs: 'knowt_srs_v4',
-  legacySrs: ['knowt_srs_v3', 'knowt_srs_data', 'knowt_srs', 'srs_data'],
+  legacySrs: ['knowt_srs_v1', 'knowt_srs_v3', 'knowt_srs_data', 'knowt_srs', 'srs_data'],
   edits: 'knowt_edits_v1',
   settings: 'knowt_settings_v4',
   syncMeta: 'knowt_sync_meta_v4',
   indexCache: 'knowt_deck_index_cache_v1',
   lobbyState: 'knowt_lobby_state_v1'
 };
+
+const DAY_SEC = 86400;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function nowUnixSec() {
+  return Math.floor(Date.now() / 1000);
+}
+
+function toUnixSec(rawTs) {
+  const n = Math.max(0, Math.floor(Number(rawTs) || 0));
+  if (n >= 1e12) return Math.floor(n / 1000); // Tự quy đổi nếu dính mili-giây từ bản cũ
+  return n;
+}
 
 // Thang 9 bậc SRS (bỏ số 4 và số 7, khớp Code.gs)
 const LEVEL_STEPS = [0, 1, 2, 3, 5, 6, 8, 9, 10];
@@ -55,7 +67,6 @@ const LEVEL_INTERVAL_DAYS = {
   10: 60
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTO_SYNC_DEBOUNCE_MS = 4000;
 const PROGRESS_RENDER_BATCH = 200;
 
@@ -83,6 +94,7 @@ const DEFAULT_SETTINGS = {
   fwKanji: 'normal',
 
   fsMean: 19,
+  fsMeanNote: 13,
   ffMean: 'sans-serif'
 };
 
@@ -95,7 +107,7 @@ const cloudAudio = new Audio();
 cloudAudio.setAttribute('playsinline', '');
 
 let settings = loadSettings();
-let srsData = loadSrsData();       // { [deckId]: { [cardKey]: [lastRev, total, streak, interval, ease, level, lvlOk, hard] } }
+let srsData = loadSrsData();       // { [deckId]: { [cardKey]: [lastRevSec, total, streak, interval, ease, level, lvlOk, hard] } }
 let wordEdits = loadWordEdits();   // { [uid]: { uid, deckId, cardKey, hira_kata, kanji, meaning, updatedAt, appliedAt, syncedAt, dirty } }
 let syncMeta = loadSyncMeta();     // { lastSrsSync, lastEditsSync, lastSyncAt, lastError, dirtyDecks: { [deckId]: ts } }
 
@@ -115,7 +127,6 @@ const appState = {
   isAudioUnlocked: false,
   isSyncing: false,
   syncTimer: null,
-  settingsCloseTimer: null,
 
   // Trạng thái Lobby (lưu nhẹ để quay lại không mất vị trí thư mục)
   currentFolderPath: '',
@@ -142,7 +153,7 @@ const appState = {
   progressLoading: false,
 
   // Trạng thái Modal Sửa từ
-  editTarget: null, // { deckId, cardKey, uid, raw }
+  editTarget: null, // { deckId, cardKey, rawCard }
 
   // Trạng thái Modal Import
   importCards: []
@@ -151,20 +162,6 @@ const appState = {
 // ================= TIỆN ÍCH CHUNG =================
 function $(id) {
   return document.getElementById(id);
-}
-
-function elAny(...ids) {
-  for (let i = 0; i < ids.length; i += 1) {
-    const node = $(ids[i]);
-    if (node) return node;
-  }
-  return null;
-}
-
-function bindButton(ids, handler) {
-  const node = Array.isArray(ids) ? elAny(...ids) : $(ids);
-  if (node) node.addEventListener('click', handler);
-  return node;
 }
 
 function normalizeText(val) {
@@ -355,12 +352,11 @@ function clearQuizTimers() {
     window.speechSynthesis.cancel();
   } catch (_) {}
   try {
-    cloudAudio.onerror = null;
     cloudAudio.pause();
   } catch (_) {}
 }
 
-// ================= BỘ MÁY SRS 9 BẬC (KHỚP Code.gs) =================
+// ================= BỘ MÁY SRS 9 BẬC (KHỚP Code.gs, LƯU UNIX GIÂY) =================
 function normalizeLevel(rawLv) {
   const n = Math.floor(Number(rawLv) || 0);
   if (n >= 10) return 10;
@@ -376,7 +372,7 @@ function normalizeLevel(rawLv) {
 
 function sanitizeCardEntry(val) {
   if (!Array.isArray(val) || val.length < 5) return null;
-  const lastRev = Math.max(0, Math.floor(Number(val[0]) || 0));
+  const lastRev = toUnixSec(val[0]);
   const total = Math.max(0, Math.floor(Number(val[1]) || 0));
   const streak = Math.max(0, Math.floor(Number(val[2]) || 0));
   const interval = Math.max(0, round4(val[3]));
@@ -407,6 +403,10 @@ function defaultSrsEntry() {
   return [0, 0, 0, 0, 2.5, 0, 0, 0];
 }
 
+function isCardLearned(entry) {
+  return Boolean(entry && (Number(entry[1]) > 0 || normalizeLevel(entry[5]) >= 1));
+}
+
 function getSrsEntry(deckId, cardKey) {
   const deckMap = srsData[deckId];
   const entry = deckMap && deckMap[cardKey];
@@ -420,19 +420,20 @@ function getCardLevel(deckId, cardKey) {
 }
 
 function getNextDueTimestamp(entry) {
-  if (!entry || entry[1] === 0) return 0; // Thẻ mới
-  const lastRev = Number(entry[0]) || 0;
+  if (!isCardLearned(entry)) return Infinity; // Thẻ chưa học không có mốc đến hạn
+  const lastRevSec = toUnixSec(entry[0]);
   const intervalDays = Number(entry[3]) || 0;
-  if (intervalDays <= 0) return 0;
-  return lastRev + intervalDays * DAY_MS;
+  if (lastRevSec <= 0 || intervalDays <= 0) return 0; // Đã học nhưng cần ôn lại ngay
+  return lastRevSec + intervalDays * DAY_SEC;
 }
 
-function isCardDue(deckId, cardKey, nowMs = Date.now()) {
+function isCardDue(deckId, cardKey, nowTs = nowUnixSec()) {
   const deckMap = srsData[deckId];
   const entry = deckMap && deckMap[cardKey];
-  if (!entry || entry[1] === 0) return true;
-  if (entry[7] === 1 && entry[3] <= 0) return true;
-  return getNextDueTimestamp(entry) <= nowMs;
+  if (!isCardLearned(entry)) return false; // Thẻ chưa học KHÔNG bị coi là đến hạn
+  if (Number(entry[7]) === 1 && Number(entry[3]) <= 0) return true;
+  const nowSec = toUnixSec(nowTs);
+  return getNextDueTimestamp(entry) <= nowSec;
 }
 
 function getNextLevelStep(currentLv, delta) {
@@ -452,12 +453,12 @@ function markDeckDirty(deckId) {
 }
 
 function updateSrsOnAnswer(deckId, cardKey, isCorrect) {
-  const now = Date.now();
+  const nowSec = nowUnixSec();
   const prev = getSrsEntry(deckId, cardKey);
   let [lastRev, total, streak, interval, ease, level, lvlOk, hard] = prev;
   const prevLevel = normalizeLevel(level);
 
-  lastRev = now;
+  lastRev = nowSec;
   total += 1;
 
   if (isCorrect) {
@@ -516,7 +517,7 @@ function updateSrsOnAnswer(deckId, cardKey, isCorrect) {
 
 function setCardLevelManual(deckId, cardKey, targetLevel) {
   const lv = normalizeLevel(targetLevel);
-  const now = Date.now();
+  const nowSec = nowUnixSec();
   const prev = getSrsEntry(deckId, cardKey);
   const nextTotal = prev[1] + 1; // Tăng total để khớp rule merge trên Code.gs
   const nextStreak = lv >= 5 ? Math.max(prev[2], 2) : (lv >= 2 ? 1 : 0);
@@ -524,7 +525,7 @@ function setCardLevelManual(deckId, cardKey, targetLevel) {
   const nextHard = lv <= 1 && prev[7] ? 1 : 0;
 
   const nextEntry = sanitizeCardEntry([
-    now, nextTotal, nextStreak, nextInterval, prev[4] || 2.5, lv, 0, nextHard
+    nowSec, nextTotal, nextStreak, nextInterval, prev[4] || 2.5, lv, 0, nextHard
   ]);
 
   if (!srsData[deckId]) srsData[deckId] = {};
@@ -546,53 +547,158 @@ function stepCardLevel(deckId, cardKey, delta) {
 function shouldAcceptIncomingSrs(cur, inc) {
   if (!inc) return false;
   if (!cur) return true;
-  if (inc[0] > cur[0]) return true;
-  if (inc[0] === cur[0] && inc[1] > cur[1]) return true;
+  const curTs = toUnixSec(cur[0]);
+  const incTs = toUnixSec(inc[0]);
+  if (incTs > curTs) return true;
+  if (incTs === curTs && Number(inc[1]) > Number(cur[1])) return true;
   return false;
 }
 
+function createEmptyLevelCounts() {
+  return { 0: 0, 1: 0, 2: 0, 3: 0, 5: 0, 6: 0, 8: 0, 9: 0, 10: 0 };
+}
+
+function renderDistBarHtml(lvCounts, total, lv0WrongCount = 0) {
+  const order = [10, 9, 8, 6, 5, 3, 2, 1];
+  const wrong0 = Math.max(0, Number(lv0WrongCount) || 0);
+  const rawLv0 = Math.max(0, Number(lvCounts && lvCounts[0]) || 0);
+  const pureLv0 = Math.max(0, rawLv0 - wrong0);
+
+  const sumColored = order.reduce(
+    (sum, lvl) => sum + Math.max(0, Number(lvCounts && lvCounts[lvl]) || 0),
+    0
+  );
+  const denom = Math.max(1, Number(total) || 0, sumColored + wrong0 + pureLv0);
+  const pct = (n) => ((n / denom) * 100).toFixed(2);
+
+  let html = '';
+  order.forEach((lvl) => {
+    const cnt = Math.max(0, Number(lvCounts && lvCounts[lvl]) || 0);
+    if (cnt > 0) {
+      html += `<span class="lv-seg-${lvl}" style="width:${pct(cnt)}%" title="${escapeHtml(LEVEL_LABELS[lvl] || '')} (Lv${lvl}): ${cnt}"></span>`;
+    }
+  });
+  if (wrong0 > 0) {
+    html += `<span class="lv-seg-0-wrong" style="width:${pct(wrong0)}%" title="Đã làm nhưng sai (Lv0): ${wrong0}"></span>`;
+  }
+  if (pureLv0 > 0) {
+    html += `<span class="lv-seg-0" style="width:${pct(pureLv0)}%" title="Chưa học (Lv0): ${pureLv0}"></span>`;
+  }
+  if (!html) {
+    html = '<span class="lv-seg-0" style="width:100%" title="Chưa có thẻ"></span>';
+  }
+  return html;
+}
+
+function renderStatusBadgesHtml(stats, hasError = false) {
+  if (hasError) {
+    return '<div class="srs-badge-row"><span class="srs-badge srs-due">Lỗi JSON</span></div>';
+  }
+  const badges = [];
+  const learningAll = (stats.learning || 0) + (stats.lv0Wrong || 0);
+  if (stats.dueReview > 0) badges.push(`<span class="srs-badge srs-due">Cần ôn ${stats.dueReview}</span>`);
+  if (learningAll > 0) badges.push(`<span class="srs-badge lv-2">Đang học ${learningAll}</span>`);
+  if (stats.familiar > 0) badges.push(`<span class="srs-badge lv-6">Thuộc ${stats.familiar}</span>`);
+  if (stats.newCount > 0) badges.push(`<span class="srs-badge lv-0">Mới ${stats.newCount}</span>`);
+  return badges.length ? `<div class="srs-badge-row">${badges.join('')}</div>` : '';
+}
+
 function computeDeckStats(deck) {
-  const now = Date.now();
+  const nowSec = nowUnixSec();
   const totalCount = Math.max(0, Number(deck && deck.count) || 0);
   const deckMap = (deck && srsData[deck.id]) || {};
   const keys = Object.keys(deckMap);
+  const lv = createEmptyLevelCounts();
 
-  let learned = 0;     // Lv >= 1
-  let mastered = 0;    // Lv >= 8
-  let dueReview = 0;   // Đã học nhưng đến hạn
+  let tracked = 0;
+  let learned = 0;     // Lv >= 1 hoặc đã từng trả lời (entry[1] > 0)
+  let learning = 0;    // Lv1–Lv3
+  let lv0Wrong = 0;    // Đã làm nhưng sai ngay ở Lv0
+  let familiar = 0;    // Lv5–Lv10 (Đã thuộc)
+  let mastered = 0;    // Lv8–Lv10 (Thuộc sâu)
+  let dueReview = 0;   // Đã học nhưng đến hạn ôn
 
   keys.forEach((k) => {
     const entry = deckMap[k];
     if (!entry) return;
-    const lv = normalizeLevel(entry[5]);
-    if (lv >= 1 || entry[1] > 0) {
+    const cardLv = normalizeLevel(entry[5]);
+    tracked += 1;
+    lv[cardLv] = (lv[cardLv] || 0) + 1;
+
+    if (isCardLearned(entry)) {
       learned += 1;
-      if (lv >= 8) mastered += 1;
-      if (getNextDueTimestamp(entry) <= now || (entry[7] === 1 && entry[3] <= 0)) {
+      if (cardLv >= 8) mastered += 1;
+      if (cardLv >= 5) familiar += 1;
+      else if (cardLv >= 1) learning += 1;
+      else lv0Wrong += 1;
+
+      if (getNextDueTimestamp(entry) <= nowSec || (Number(entry[7]) === 1 && Number(entry[3]) <= 0)) {
         dueReview += 1;
       }
     }
   });
 
+  lv[0] += Math.max(0, totalCount - tracked);
+  const newCount = Math.max(0, lv[0] - lv0Wrong);
   const unseen = Math.max(0, totalCount - learned);
-  const due = dueReview + unseen;
+  const due = dueReview; // CHỈ tính thẻ đã học bị đến hạn, KHÔNG cộng thẻ chưa học
+  const barTotal = Math.max(totalCount, tracked, 1);
   const pct = totalCount > 0 ? Math.min(100, Math.round((mastered / totalCount) * 100)) : 0;
   const learnedPct = totalCount > 0 ? Math.min(100, Math.round((learned / totalCount) * 100)) : 0;
 
-  return { total: totalCount, learned, mastered, unseen, dueReview, due, pct, learnedPct };
+  return {
+    total: totalCount,
+    barTotal,
+    lv,
+    learned,
+    learning,
+    lv0Wrong,
+    familiar,
+    mastered,
+    newCount,
+    unseen,
+    dueReview,
+    due,
+    pct,
+    learnedPct
+  };
 }
 
 function computeFolderStats(decks) {
-  const agg = { total: 0, learned: 0, mastered: 0, unseen: 0, dueReview: 0, due: 0, pct: 0, learnedPct: 0 };
+  const agg = {
+    total: 0,
+    barTotal: 0,
+    lv: createEmptyLevelCounts(),
+    learned: 0,
+    learning: 0,
+    lv0Wrong: 0,
+    familiar: 0,
+    mastered: 0,
+    newCount: 0,
+    unseen: 0,
+    dueReview: 0,
+    due: 0,
+    pct: 0,
+    learnedPct: 0
+  };
   (decks || []).forEach((d) => {
     const s = computeDeckStats(d);
     agg.total += s.total;
+    agg.barTotal += s.barTotal;
     agg.learned += s.learned;
+    agg.learning += s.learning;
+    agg.lv0Wrong += s.lv0Wrong;
+    agg.familiar += s.familiar;
     agg.mastered += s.mastered;
+    agg.newCount += s.newCount;
     agg.unseen += s.unseen;
     agg.dueReview += s.dueReview;
     agg.due += s.due;
+    LEVEL_STEPS.forEach((lvl) => {
+      agg.lv[lvl] += s.lv[lvl] || 0;
+    });
   });
+  agg.barTotal = Math.max(agg.barTotal, agg.total, 1);
   agg.pct = agg.total > 0 ? Math.min(100, Math.round((agg.mastered / agg.total) * 100)) : 0;
   agg.learnedPct = agg.total > 0 ? Math.min(100, Math.round((agg.learned / agg.total) * 100)) : 0;
   return agg;
@@ -622,7 +728,7 @@ function safeWriteJson(key, value) {
 function sanitizeSyncUrl(url) {
   const cleaned = String(url || '').trim();
   if (!cleaned) return '';
-  // Tự vá nếu trình duyệt còn lưu ký tự 'ơ' thừa ở cuối /exec từ bản cũ
+  // Tự vá nếu dính ký tự 'ơ' thừa cũ ở cuối /exec
   if (cleaned.endsWith('/execơ')) {
     return cleaned.slice(0, -1);
   }
@@ -635,6 +741,8 @@ function loadSettings() {
   merged.syncUrl = sanitizeSyncUrl(merged.syncUrl || DEFAULT_SYNC_URL);
   merged.questionLimit = Math.min(200, Math.max(4, Math.floor(Number(merged.questionLimit) || 20)));
   merged.delay = Math.min(8, Math.max(0, Number(merged.delay) || 0));
+  merged.fsMean = Math.min(45, Math.max(12, Math.floor(Number(merged.fsMean) || DEFAULT_SETTINGS.fsMean)));
+  merged.fsMeanNote = Math.min(36, Math.max(10, Math.floor(Number(merged.fsMeanNote) || DEFAULT_SETTINGS.fsMeanNote)));
   if (!['srs', 'due', 'all'].includes(merged.quizMode)) merged.quizMode = 'srs';
   return merged;
 }
@@ -834,15 +942,16 @@ function importBackupJson(file) {
         saveWordEdits();
       }
 
+      // Làm mới cache để áp dụng bản sửa vừa nhập
       Object.keys(deckCardsCache).forEach((deckId) => {
         refreshCachedDeckCards(deckId);
       });
 
       updateSyncStatusUI();
-      renderLobby();
+      if (typeof renderLobby === 'function') renderLobby();
       showToast(`Đã nhập backup (+${srsMerged} SRS, +${editsMerged} từ sửa).`, 'ok', 3500);
       scheduleAutoSync();
-    } catch (_) {
+    } catch (err) {
       showToast('File backup không hợp lệ!', 'err');
     }
   };
@@ -865,6 +974,7 @@ function loadDeckIndex({ force = true } = {}) {
         if (!fromCache) {
           safeWriteJson(STORAGE_KEYS.indexCache, deckIndex);
         }
+        // Xóa cache cũ nếu không có trong danh sách mới
         const validIds = new Set(deckIndex.decks.map((d) => d.id));
         Object.keys(deckCardsCache).forEach((id) => {
           if (!validIds.has(id)) delete deckCardsCache[id];
@@ -940,6 +1050,8 @@ function pruneMatchedLocalEdits(deckId, rawCards) {
       edit.meaning === rawFields.meaning;
 
     if (!isExactMatch) return;
+
+    // Không xóa nếu bản sửa vẫn đang chờ đẩy lên Sheets
     if (edit.dirty) return;
 
     const appliedByPython = edit.appliedAt > 0 && edit.appliedAt >= edit.updatedAt;
@@ -961,7 +1073,9 @@ function pruneMatchedLocalEdits(deckId, rawCards) {
 
 function applyWordEditToCard(deckId, cardKey) {
   refreshCachedDeckCards(deckId);
-  refreshCurrentQuizAfterEdit(deckId, cardKey);
+  if (typeof refreshCurrentQuizAfterEdit === 'function') {
+    refreshCurrentQuizAfterEdit(deckId, cardKey);
+  }
 }
 
 async function loadDeckCards(deckId, { forceRefresh = false } = {}) {
@@ -1173,6 +1287,7 @@ async function syncSrsWithSheet(forceFull = false) {
       decks: decksPayload
     });
 
+    // Chỉ xóa cờ dirty nếu không phát sinh thay đổi mới hơn trong lúc đang gửi
     dirtyIds.forEach((deckId) => {
       const sentAt = dirtyMap[deckId];
       if (syncMeta.dirtyDecks[deckId] && syncMeta.dirtyDecks[deckId] <= sentAt) {
@@ -1211,12 +1326,11 @@ async function syncSrsWithSheet(forceFull = false) {
   return updatedCardsCount;
 }
 
-async function syncEditsWithSheet() {
+async function syncEditsWithSheet(forceFull = false) {
   const localList = getAllEditsList();
   const dirtyEdits = localList.filter((it) => it.dirty);
   const sentTimestamps = {};
-  // Luôn kéo since = 0 cho WORD_EDITS (bảng nhỏ, tự dọn 30 ngày) để tránh sót bản sửa offline lệch giờ
-  const since = 0;
+  const since = forceFull ? 0 : (syncMeta.lastEditsSync || 0);
 
   let resp;
   if (dirtyEdits.length > 0) {
@@ -1294,6 +1408,7 @@ async function syncEditsWithSheet() {
 
   saveWordEdits();
 
+  // Cập nhật cache & tự dọn các bản sửa đã khớp trong file .json
   touchedDecks.forEach((deckId) => {
     const cached = deckCardsCache[deckId];
     if (cached) {
@@ -1323,13 +1438,14 @@ async function syncAll({ silent = false, forceFull = false } = {}) {
 
   try {
     const srsUpdated = await syncSrsWithSheet(forceFull);
-    const editsUpdated = await syncEditsWithSheet();
+    const editsUpdated = await syncEditsWithSheet(forceFull);
 
     syncMeta.lastSyncAt = Date.now();
     syncMeta.lastError = '';
     saveSyncMeta();
 
-    if (!$('lobby-screen').classList.contains('hidden')) {
+    // Cập nhật lại giao diện nếu đang mở Lobby hoặc Tiến độ
+    if (typeof renderLobby === 'function' && !$('lobby-screen').classList.contains('hidden')) {
       renderLobby();
     }
     if (!$('progress-modal').classList.contains('hidden')) {
@@ -1391,18 +1507,10 @@ function applyTypographySettings() {
 }
 
 function closeAllModals() {
-  if (appState.settingsCloseTimer) {
-    clearTimeout(appState.settingsCloseTimer);
-    appState.settingsCloseTimer = null;
-  }
-
   const settingsModal = $('settings-modal');
   const settingsContent = $('settings-content');
   if (settingsContent) settingsContent.classList.remove('open');
-  if (settingsModal) {
-    settingsModal.classList.add('hidden');
-    settingsModal.classList.remove('flex');
-  }
+  if (settingsModal) settingsModal.classList.add('hidden');
 
   const progressModal = $('progress-modal');
   if (progressModal) progressModal.classList.add('hidden');
@@ -1412,10 +1520,7 @@ function closeAllModals() {
   appState.editTarget = null;
 
   const importModal = $('import-modal');
-  if (importModal) {
-    importModal.classList.add('hidden');
-    importModal.classList.remove('flex');
-  }
+  if (importModal) importModal.classList.add('hidden');
 }
 
 function unlockAudioOnce() {
@@ -1433,7 +1538,8 @@ function unlockAudioOnce() {
 
 function showLobby() {
   clearQuizTimers();
-  hideFeedbackBanner();
+  const banner = $('quiz-feedback-banner');
+  if (banner) banner.classList.add('hidden');
 
   $('quiz-screen').classList.add('hidden');
   $('lobby-screen').classList.remove('hidden');
@@ -1441,7 +1547,7 @@ function showLobby() {
   appState.quizIsAnswered = false;
   appState.quizSessionId += 1;
 
-  renderLobby();
+  if (typeof renderLobby === 'function') renderLobby();
   updateSyncStatusUI();
 
   if (settings.autoSync && countPendingSyncItems().total > 0) {
@@ -1520,25 +1626,27 @@ function renderProgressSummary(allItems) {
   const summaryEl = $('progress-summary');
   if (!summaryEl) return;
 
-  const now = Date.now();
-  const counts = {};
-  LEVEL_STEPS.forEach((lv) => { counts[lv] = 0; });
+  const nowSec = nowUnixSec();
+  const counts = createEmptyLevelCounts();
   let dueCount = 0;
+  let lv0Wrong = 0;
 
   allItems.forEach((item) => {
-    const lv = getCardLevel(item.deckId, item.cardKey);
+    const entry = getSrsEntry(item.deckId, item.cardKey);
+    const lv = normalizeLevel(entry[5]);
     counts[lv] = (counts[lv] || 0) + 1;
-    if (isCardDue(item.deckId, item.cardKey, now)) dueCount += 1;
+    if (lv === 0 && entry[1] > 0) lv0Wrong += 1;
+    if (isCardDue(item.deckId, item.cardKey, nowSec)) dueCount += 1;
   });
 
   let html = `<span class="progress-chip text-sky-300 border-sky-500/40">Tổng: ${allItems.length}</span>`;
   html += `<span class="progress-chip text-amber-300 border-amber-500/40">Đến hạn: ${dueCount}</span>`;
   LEVEL_STEPS.forEach((lv) => {
     if (counts[lv] > 0) {
-      // Dùng .lv-badge thay vì .progress-chip để không bị style.css ghi đè màu bậc
-      html += `<span class="lv-badge lv-${lv}">Lv${lv}: ${counts[lv]}</span>`;
+      html += `<span class="progress-chip lv-${lv}">Lv${lv}: ${counts[lv]}</span>`;
     }
   });
+  html += `<div class="lv-dist-bar mt-1">${renderDistBarHtml(counts, allItems.length, lv0Wrong)}</div>`;
   summaryEl.innerHTML = html;
 }
 
@@ -1550,13 +1658,13 @@ function renderProgressList() {
 
   const query = ($('progress-search') ? $('progress-search').value : '').toLowerCase().trim();
   const levelFilter = $('progress-level-filter') ? $('progress-level-filter').value : 'all';
-  const now = Date.now();
+  const nowSec = nowUnixSec();
 
   renderProgressSummary(appState.progressAllItems);
 
   const filtered = appState.progressAllItems.filter((item) => {
     const lv = getCardLevel(item.deckId, item.cardKey);
-    if (levelFilter === 'due' && !isCardDue(item.deckId, item.cardKey, now)) return false;
+    if (levelFilter === 'due' && !isCardDue(item.deckId, item.cardKey, nowSec)) return false;
     if (levelFilter !== 'all' && levelFilter !== 'due' && lv !== Number(levelFilter)) return false;
 
     if (query) {
@@ -1566,9 +1674,10 @@ function renderProgressList() {
     return true;
   });
 
+  // Ưu tiên từ đến hạn rồi đến bậc thấp lên trên
   filtered.sort((a, b) => {
-    const dueA = isCardDue(a.deckId, a.cardKey, now) ? 0 : 1;
-    const dueB = isCardDue(b.deckId, b.cardKey, now) ? 0 : 1;
+    const dueA = isCardDue(a.deckId, a.cardKey, nowSec) ? 0 : 1;
+    const dueB = isCardDue(b.deckId, b.cardKey, nowSec) ? 0 : 1;
     if (dueA !== dueB) return dueA - dueB;
     const lvA = getCardLevel(a.deckId, a.cardKey);
     const lvB = getCardLevel(b.deckId, b.cardKey);
@@ -1591,8 +1700,8 @@ function renderProgressList() {
     const entry = getSrsEntry(item.deckId, item.cardKey);
     const lv = normalizeLevel(entry[5]);
     const parts = splitMeaningParts(item.meaning);
-    const dueNow = isCardDue(item.deckId, item.cardKey, now);
-    const nextText = entry[1] === 0
+    const dueNow = isCardDue(item.deckId, item.cardKey, nowSec);
+    const nextText = !isCardLearned(entry)
       ? 'Chưa học'
       : (dueNow ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalShort(entry[3])}`);
 
@@ -1646,6 +1755,8 @@ async function openProgressModal(preselectDeckId = null) {
   populateProgressDeckFilter();
   if (preselectDeckId && $('progress-deck-filter')) {
     $('progress-deck-filter').value = preselectDeckId;
+  } else if ($('progress-deck-filter') && appState.currentFolderPath === '' && !preselectDeckId) {
+    // Giữ nguyên bộ lọc người dùng đã chọn trước đó
   }
 
   appState.progressRenderLimit = PROGRESS_RENDER_BATCH;
@@ -1656,12 +1767,15 @@ async function openProgressModal(preselectDeckId = null) {
 function closeProgressModal() {
   const modal = $('progress-modal');
   if (modal) modal.classList.add('hidden');
-  renderLobby();
+  if (typeof renderLobby === 'function') renderLobby();
 }
 
 function bindProgressEvents() {
-  bindButton('btn-open-progress', () => openProgressModal(null));
-  bindButton('btn-close-progress', closeProgressModal);
+  const btnOpen = $('btn-open-progress');
+  if (btnOpen) btnOpen.addEventListener('click', () => openProgressModal(null));
+
+  const btnClose = $('btn-close-progress');
+  if (btnClose) btnClose.addEventListener('click', closeProgressModal);
 
   const searchInput = $('progress-search');
   if (searchInput) {
@@ -1707,7 +1821,9 @@ function bindProgressEvents() {
       const action = actionBtn.getAttribute('data-action');
 
       if (action === 'edit') {
-        openEditWordModal(deckId, cardKey);
+        if (typeof openEditWordModal === 'function') {
+          openEditWordModal(deckId, cardKey);
+        }
         return;
       }
 
@@ -1721,17 +1837,30 @@ function bindProgressEvents() {
     });
   }
 
-  bindButton('btn-progress-study-filtered', () => {
-    if (appState.progressFilteredItems.length < 4) {
-      showToast('Cần tối thiểu 4 từ để tạo câu hỏi trắc nghiệm!', 'warn');
-      return;
-    }
-    const pool = appState.progressFilteredItems.slice();
-    startQuizFromCards(pool, 'Ôn nhóm lọc', pool);
-  });
+  const studyFilteredBtn = $('btn-progress-study-filtered');
+  if (studyFilteredBtn) {
+    studyFilteredBtn.addEventListener('click', () => {
+      if (appState.progressFilteredItems.length < 4) {
+        showToast('Cần tối thiểu 4 từ để tạo câu hỏi trắc nghiệm!', 'warn');
+        return;
+      }
+      if (typeof startQuizFromCards === 'function') {
+        const pool = appState.progressFilteredItems.slice();
+        startQuizFromCards(pool, 'Ôn nhóm lọc', pool);
+      }
+    });
+  }
 }
 
-// ================= LOBBY: CÂY THƯ MỤC, TÌM KIẾM, SẮP XẾP & ÔN CHÉO =================
+// Tiện ích tìm phần tử hỗ trợ tương thích nếu tên ID khác nhau giữa các bản HTML
+function elAny(...ids) {
+  for (let i = 0; i < ids.length; i += 1) {
+    const node = $(ids[i]);
+    if (node) return node;
+  }
+  return null;
+}
+
 function getDeckGroupPath(deck) {
   if (deck && typeof deck.groupPath === 'string') {
     return deck.groupPath.trim().replace(/^\/+|\/+$/g, '');
@@ -1760,6 +1889,13 @@ function setOptionNoteExpanded(btn, expanded) {
   btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
 }
 
+function bindButton(ids, handler) {
+  const node = Array.isArray(ids) ? elAny(...ids) : $(ids);
+  if (node) node.addEventListener('click', handler);
+  return node;
+}
+
+// ================= LOBBY: CÂY THƯ MỤC, TÌM KIẾM, SẮP XẾP & ÔN CHÉO =================
 function getDecksUnderFolder(folderPath, recursive = true) {
   const target = String(folderPath || '').replace(/^\/+|\/+$/g, '');
   if (!target) return deckIndex.decks.slice();
@@ -1778,7 +1914,9 @@ function getImmediateChildFolders(parentPath) {
   deckIndex.decks.forEach((d) => {
     const gp = getDeckGroupPath(d);
     if (!gp) return;
-    if (base && !gp.startsWith(prefix)) return;
+    if (base) {
+      if (!gp.startsWith(prefix)) return;
+    }
     const rest = base ? gp.slice(prefix.length) : gp;
     if (!rest) return;
     const childName = rest.split('/')[0];
@@ -1807,6 +1945,7 @@ function sortDecksList(decks) {
       const diff = getDeckTimestamp(b, 'modified') - getDeckTimestamp(a, 'modified');
       return diff !== 0 ? diff : naturalCompare(a.name, b.name);
     }
+    // Mặc định: ưu tiên bài có nhiều từ đã học bị đến hạn nhất
     const sa = computeDeckStats(a);
     const sb = computeDeckStats(b);
     if (sb.due !== sa.due) return sb.due - sa.due;
@@ -1817,20 +1956,16 @@ function sortDecksList(decks) {
 
 function buildBreadcrumbHtml(currentPath) {
   if (!currentPath) {
-    return '<span class="crumb-current">🏠 Tất cả</span>';
+    return '<button type="button" class="breadcrumb-btn active" data-folder="">🏠 Tất cả</button>';
   }
   const parts = currentPath.split('/').filter(Boolean);
-  let html = '<button type="button" class="crumb-btn" data-folder="">🏠 Tất cả</button>';
+  let html = '<button type="button" class="breadcrumb-btn" data-folder="">🏠 Tất cả</button>';
   let acc = '';
   parts.forEach((seg, idx) => {
     acc = acc ? `${acc}/${seg}` : seg;
     const isLast = idx === parts.length - 1;
-    html += '<span class="text-gray-600">/</span>';
-    if (isLast) {
-      html += `<span class="crumb-current">${escapeHtml(seg)}</span>`;
-    } else {
-      html += `<button type="button" class="crumb-btn" data-folder="${escapeHtml(acc)}">${escapeHtml(seg)}</button>`;
-    }
+    html += `<span class="text-gray-600 mx-1">/</span>`;
+    html += `<button type="button" class="breadcrumb-btn ${isLast ? 'active' : ''}" data-folder="${escapeHtml(acc)}">${escapeHtml(seg)}</button>`;
   });
   return html;
 }
@@ -1842,56 +1977,29 @@ function renderLobbyStats(visibleDecks) {
   statsEl.innerHTML =
     `<span class="progress-chip text-sky-300 border-sky-500/30">${visibleDecks.length} bài</span>` +
     `<span class="progress-chip text-amber-300 border-amber-500/30">Đến hạn: ${agg.due}</span>` +
+    (agg.newCount > 0 ? `<span class="progress-chip text-gray-300 border-gray-500/30">Mới: ${agg.newCount}</span>` : '') +
     `<span class="progress-chip text-emerald-300 border-emerald-500/30">Thuộc sâu: ${agg.mastered}/${agg.total} (${agg.pct}%)</span>`;
-}
-
-function updateFolderNavBar(query, scopeDecks) {
-  const folderNav = $('folder-nav');
-  const breadcrumbEl = elAny('folder-breadcrumb', 'lobby-breadcrumb', 'breadcrumb-bar');
-  const studyFolderBtn = $('btn-study-folder');
-
-  if (!folderNav && !breadcrumbEl) return;
-
-  if (query) {
-    if (folderNav) folderNav.classList.remove('hidden');
-    if (breadcrumbEl) {
-      breadcrumbEl.innerHTML = `<span>Tìm kiếm: <strong class="crumb-current">"${escapeHtml(query)}"</strong></span>`;
-    }
-    if (studyFolderBtn) studyFolderBtn.classList.add('hidden');
-    return;
-  }
-
-  if (appState.currentFolderPath) {
-    if (folderNav) folderNav.classList.remove('hidden');
-    if (breadcrumbEl) breadcrumbEl.innerHTML = buildBreadcrumbHtml(appState.currentFolderPath);
-    if (studyFolderBtn) {
-      if (scopeDecks.length > 1) {
-        studyFolderBtn.classList.remove('hidden');
-        studyFolderBtn.textContent = `🔀 Ôn chéo (${scopeDecks.length})`;
-      } else {
-        studyFolderBtn.classList.add('hidden');
-      }
-    }
-  } else {
-    if (folderNav) folderNav.classList.add('hidden');
-    if (breadcrumbEl) breadcrumbEl.innerHTML = buildBreadcrumbHtml('');
-    if (studyFolderBtn) studyFolderBtn.classList.add('hidden');
-  }
 }
 
 function renderLobby() {
   const container = $('deck-list');
   if (!container) return;
 
+  // Nếu thư mục đang lưu không còn tồn tại sau khi cập nhật index -> quay về gốc
   if (appState.currentFolderPath && getDecksUnderFolder(appState.currentFolderPath, true).length === 0) {
     appState.currentFolderPath = '';
     saveLobbyState();
   }
 
   const query = (appState.searchQuery || '').toLowerCase().trim();
+  const externalBreadcrumb = elAny('lobby-breadcrumb', 'breadcrumb-bar');
+  if (externalBreadcrumb) {
+    externalBreadcrumb.innerHTML = query
+      ? `<span class="text-xs text-gray-400">Kết quả tìm kiếm: <strong class="text-white">"${escapeHtml(query)}"</strong></span>`
+      : buildBreadcrumbHtml(appState.currentFolderPath);
+  }
 
   if (deckIndex.decks.length === 0) {
-    updateFolderNavBar(query, []);
     container.innerHTML =
       '<p class="text-gray-400 text-center py-10 text-sm">Chưa tìm thấy bài học nào trong <code>decks_index.js</code>.</p>';
     renderLobbyStats([]);
@@ -1900,6 +2008,7 @@ function renderLobby() {
 
   let html = '';
 
+  // Chế độ tìm kiếm: quét toàn bộ bài ở mọi thư mục
   if (query) {
     const matched = sortDecksList(
       deckIndex.decks.filter((d) => {
@@ -1907,7 +2016,6 @@ function renderLobby() {
         return `${d.name} ${gp}`.toLowerCase().includes(query);
       })
     );
-    updateFolderNavBar(query, matched);
     renderLobbyStats(matched);
 
     if (matched.length === 0) {
@@ -1924,17 +2032,49 @@ function renderLobby() {
   const childFolders = getImmediateChildFolders(appState.currentFolderPath);
   const directDecks = sortDecksList(getDecksUnderFolder(appState.currentFolderPath, false));
   const scopeDecks = getDecksUnderFolder(appState.currentFolderPath, true);
-  updateFolderNavBar('', scopeDecks);
   renderLobbyStats(scopeDecks);
 
+  // Thanh điều hướng phụ (chỉ chèn trong #deck-list khi HTML không có container breadcrumb riêng)
+  if (!externalBreadcrumb && appState.currentFolderPath) {
+    html += `
+      <div class="lobby-inline-nav flex items-center justify-between gap-2 pb-2 mb-1 border-b border-[#26262c]" style="grid-column: 1 / -1;">
+        <div class="flex items-center flex-wrap text-sm min-w-0">${buildBreadcrumbHtml(appState.currentFolderPath)}</div>
+        <button type="button" class="interleave-btn shrink-0" data-action="interleave-folder" data-folder="${escapeHtml(appState.currentFolderPath)}">
+          🔀 Ôn chéo (${scopeDecks.length} bài)
+        </button>
+      </div>
+    `;
+  } else if (externalBreadcrumb && appState.currentFolderPath && scopeDecks.length > 1) {
+    html += `
+      <div class="flex items-center justify-between gap-2 pb-1" style="grid-column: 1 / -1;">
+        <button type="button" class="text-xs text-gray-400 hover:text-white transition" data-folder="${escapeHtml(getParentFolder(appState.currentFolderPath))}">
+          ← Lên thư mục cha
+        </button>
+        <button type="button" class="interleave-btn shrink-0" data-action="interleave-folder" data-folder="${escapeHtml(appState.currentFolderPath)}">
+          🔀 Ôn chéo thư mục này (${scopeDecks.length} bài)
+        </button>
+      </div>
+    `;
+  }
+
+  // Danh sách thư mục con
   childFolders.forEach((folder) => {
     const fStats = computeFolderStats(folder.decks);
-    const dueClass = fStats.due > 0
-      ? 'text-amber-300 border-amber-500/40 bg-amber-500/10'
-      : 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10';
-    const dueLabel = fStats.due > 0 ? `${fStats.due} đến hạn` : 'Đã ôn hết';
+    let dueClass = 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10';
+    let dueLabel = 'Đã ôn hết';
+    if (fStats.due > 0) {
+      dueClass = 'text-amber-300 border-amber-500/40 bg-amber-500/10';
+      dueLabel = `${fStats.due} đến hạn`;
+    } else if (fStats.learned === 0 && fStats.total > 0) {
+      dueClass = 'text-gray-300 border-gray-500/40 bg-gray-500/10';
+      dueLabel = 'Chưa học';
+    } else if (fStats.newCount > 0) {
+      dueClass = 'text-sky-300 border-sky-500/40 bg-sky-500/10';
+      dueLabel = `${fStats.newCount} mới`;
+    }
+
     html += `
-      <div class="folder-card flex flex-col gap-2 shadow-lg" data-action="open-folder" data-folder="${escapeHtml(folder.path)}">
+      <div class="folder-card bg-[#1c1c1e] hover:bg-[#242429] border border-[#2f2f36] rounded-2xl p-4 flex flex-col gap-3 transition cursor-pointer shadow-lg" data-action="open-folder" data-folder="${escapeHtml(folder.path)}">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
@@ -1942,7 +2082,7 @@ function renderLobby() {
               <span class="text-lg font-bold text-white truncate">${escapeHtml(folder.name)}</span>
             </div>
             <div class="text-xs text-gray-400 mt-1">
-              ${folder.decks.length} bài • ${fStats.total} thẻ • Thuộc sâu ${fStats.mastered} (${fStats.pct}%)
+              ${folder.decks.length} bài • ${fStats.total} thẻ • Đã học ${fStats.learned} • Thuộc sâu ${fStats.mastered} (${fStats.pct}%)
             </div>
           </div>
           <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${dueClass}">
@@ -1950,13 +2090,12 @@ function renderLobby() {
           </span>
         </div>
 
-        <div class="deck-mini-bar">
-          <div class="deck-mini-bar-fill" style="width:${fStats.pct}%"></div>
-        </div>
+        ${renderStatusBadgesHtml(fStats)}
+        <div class="lv-dist-bar">${renderDistBarHtml(fStats.lv, fStats.barTotal, fStats.lv0Wrong)}</div>
 
-        <div class="flex items-center justify-between gap-2 pt-1">
+        <div class="flex items-center justify-between gap-2 pt-0.5">
           <span class="text-xs text-sky-300 font-semibold">Mở thư mục →</span>
-          <button type="button" class="btn-study-folder" data-action="interleave-folder" data-folder="${escapeHtml(folder.path)}" title="Học xen kẽ các bài trong thư mục này">
+          <button type="button" class="interleave-btn" data-action="interleave-folder" data-folder="${escapeHtml(folder.path)}" title="Học xen kẽ các bài trong thư mục này">
             🔀 Ôn chéo
           </button>
         </div>
@@ -1964,6 +2103,7 @@ function renderLobby() {
     `;
   });
 
+  // Danh sách bài học trực tiếp trong thư mục hiện tại
   directDecks.forEach((d) => {
     html += buildDeckCardHtml(d, false);
   });
@@ -1975,16 +2115,30 @@ function renderLobby() {
   container.innerHTML = html;
 }
 
+function getParentFolder(folderPath) {
+  const parts = String(folderPath || '').split('/').filter(Boolean);
+  parts.pop();
+  return parts.join('/');
+}
+
 function buildDeckCardHtml(deck, showGroupTag) {
   const s = computeDeckStats(deck);
   const groupPath = getDeckGroupPath(deck);
-  const dueClass = s.due > 0
-    ? 'text-amber-300 border-amber-500/40 bg-amber-500/10'
-    : 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10';
-  const dueText = s.due > 0 ? `${s.due} đến hạn` : 'Xong hôm nay';
+  let dueClass = 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10';
+  let dueText = 'Xong hôm nay';
+  if (s.due > 0) {
+    dueClass = 'text-amber-300 border-amber-500/40 bg-amber-500/10';
+    dueText = `${s.due} đến hạn`;
+  } else if (s.learned === 0 && s.total > 0) {
+    dueClass = 'text-gray-300 border-gray-500/40 bg-gray-500/10';
+    dueText = 'Chưa học';
+  } else if (s.newCount > 0) {
+    dueClass = 'text-sky-300 border-sky-500/40 bg-sky-500/10';
+    dueText = `${s.newCount} mới`;
+  }
 
   return `
-    <div class="deck-card flex flex-col gap-2 shadow-lg" data-action="start-deck" data-deck="${escapeHtml(deck.id)}">
+    <div class="deck-card bg-[#1c1c1e] hover:bg-[#242429] border border-[#2c2c32] rounded-2xl p-4 flex flex-col gap-2.5 transition cursor-pointer shadow-lg" data-action="start-deck" data-deck="${escapeHtml(deck.id)}">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0 flex-1">
           ${showGroupTag && groupPath ? `<div class="text-[11px] text-sky-300/80 mb-0.5 truncate">📁 ${escapeHtml(groupPath)}</div>` : ''}
@@ -1998,11 +2152,10 @@ function buildDeckCardHtml(deck, showGroupTag) {
         </span>
       </div>
 
-      <div class="deck-mini-bar">
-        <div class="deck-mini-bar-fill" style="width:${s.pct}%"></div>
-      </div>
+      ${renderStatusBadgesHtml(s, Boolean(deck.error))}
+      <div class="lv-dist-bar">${renderDistBarHtml(s.lv, s.barTotal, s.lv0Wrong)}</div>
 
-      <div class="flex items-center justify-between gap-2 pt-1">
+      <div class="flex items-center justify-between gap-2 pt-0.5">
         <button type="button" class="text-xs text-gray-400 hover:text-sky-300 transition py-0.5" data-action="deck-progress" data-deck="${escapeHtml(deck.id)}">
           📊 Xem tiến độ
         </button>
@@ -2014,7 +2167,7 @@ function buildDeckCardHtml(deck, showGroupTag) {
 
 // Ưu tiên thẻ yếu / đến hạn / chưa học theo chế độ quizMode
 function selectCardsForMode(cards, limit, mode) {
-  const now = Date.now();
+  const nowSec = nowUnixSec();
   const safeLimit = Math.max(1, Number(limit) || settings.questionLimit || 20);
 
   if (mode === 'all') {
@@ -2028,12 +2181,12 @@ function selectCardsForMode(cards, limit, mode) {
 
   cards.forEach((c) => {
     const entry = srsData[c.deckId] && srsData[c.deckId][c.cardKey];
-    if (!entry || entry[1] === 0) {
+    if (!isCardLearned(entry)) {
       unseen.push(c);
-    } else if (entry[7] === 1 && entry[3] <= 0) {
+    } else if (Number(entry[7]) === 1 && Number(entry[3]) <= 0) {
       hardDue.push(c);
-    } else if (getNextDueTimestamp(entry) <= now) {
-      reviewDue.push({ card: c, lv: normalizeLevel(entry[5]), lastRev: entry[0] || 0 });
+    } else if (getNextDueTimestamp(entry) <= nowSec) {
+      reviewDue.push({ card: c, lv: normalizeLevel(entry[5]), lastRev: toUnixSec(entry[0]) });
     } else {
       future.push({ card: c, dueAt: getNextDueTimestamp(entry), lv: normalizeLevel(entry[5]) });
     }
@@ -2048,17 +2201,22 @@ function selectCardsForMode(cards, limit, mode) {
     return a.lv - b.lv;
   });
 
+  // Chế độ 'due': CHỈ lấy thẻ đã học bị đến hạn ôn, KHÔNG gom thẻ chưa học
+  if (mode === 'due') {
+    return [
+      ...shuffleArray(hardDue),
+      ...reviewDue.map((x) => x.card)
+    ].slice(0, safeLimit);
+  }
+
+  // Chế độ 'srs': ưu tiên đến hạn -> chưa học -> nếu còn thiếu chỗ đắp thêm thẻ sắp đến hạn
   const ordered = [
     ...shuffleArray(hardDue),
     ...reviewDue.map((x) => x.card),
     ...shuffleArray(unseen)
   ];
-
-  if (mode === 'due') {
-    return ordered.slice(0, safeLimit);
-  }
-
-  return ordered.concat(future.map((x) => x.card)).slice(0, safeLimit);
+  const filled = ordered.concat(future.map((x) => x.card));
+  return filled.slice(0, safeLimit);
 }
 
 // Thuật toán xen kẽ vòng tròn (Round-Robin) qua nhiều bài trong cùng thư mục
@@ -2099,11 +2257,7 @@ async function startDeckQuiz(deckId) {
     showToast('Không tìm thấy bài học!', 'err');
     return;
   }
-  hideFeedbackBanner();
-  const nextContainer = $('next-btn-container');
-  if (nextContainer) nextContainer.classList.add('hidden');
   showQuizScreen(meta.name);
-
   const hiraEl = $('q-hira');
   const kanjiEl = $('q-kanji');
   const optEl = $('options-container');
@@ -2138,9 +2292,6 @@ async function startInterleavedFolderQuiz(folderPath, customTitle = null) {
     showToast('Không có bài học nào trong thư mục này!', 'warn');
     return;
   }
-  hideFeedbackBanner();
-  const nextContainer = $('next-btn-container');
-  if (nextContainer) nextContainer.classList.add('hidden');
   const title = customTitle || (folderPath ? `Ôn chéo: ${folderPath.split('/').pop()}` : 'Ôn chéo tất cả');
   showQuizScreen(title);
 
@@ -2189,6 +2340,7 @@ function bindLobbyEvents() {
 
   const sortSelect = $('sort-deck');
   if (sortSelect) {
+    // Đảm bảo có tùy chọn sắp xếp theo thẻ đến hạn
     if (!sortSelect.querySelector('option[value="due"]')) {
       const opt = document.createElement('option');
       opt.value = 'due';
@@ -2243,9 +2395,9 @@ function bindLobbyEvents() {
     });
   }
 
-  const breadcrumbEl = elAny('folder-breadcrumb', 'lobby-breadcrumb', 'breadcrumb-bar');
-  if (breadcrumbEl) {
-    breadcrumbEl.addEventListener('click', (e) => {
+  const externalBreadcrumb = elAny('lobby-breadcrumb', 'breadcrumb-bar');
+  if (externalBreadcrumb) {
+    externalBreadcrumb.addEventListener('click', (e) => {
       const crumb = e.target.closest('button[data-folder]');
       if (!crumb) return;
       appState.currentFolderPath = crumb.getAttribute('data-folder') || '';
@@ -2255,10 +2407,10 @@ function bindLobbyEvents() {
   }
 
   bindButton('btn-sync-lobby', () => syncAll({ silent: false, forceFull: false }));
-  bindButton(['btn-study-folder', 'btn-interleave-all', 'btn-interleave-lobby'], () => {
+  bindButton(['btn-interleave-all', 'btn-interleave-lobby', 'btn-study-folder'], () => {
     startInterleavedFolderQuiz(appState.currentFolderPath || '');
   });
-  bindButton(['btn-force-reload-decks', 'btn-refresh-decks', 'btn-reload-decks'], async () => {
+  bindButton(['btn-refresh-decks', 'btn-reload-decks'], async () => {
     showToast('Đang làm mới danh sách bài học...', 'info', 1400);
     Object.keys(deckCardsCache).forEach((k) => delete deckCardsCache[k]);
     await loadDeckIndex({ force: true });
@@ -2319,6 +2471,7 @@ function generateMultipleChoice(correctCard, distractorPool) {
     else otherDeck.push(c);
   });
 
+  // Ưu tiên đáp án nhiễu cùng bài trước (nếu đủ phong phú), rồi pha thêm các bài khác
   const orderedCandidates = shuffleArray(sameDeck).concat(shuffleArray(otherDeck));
   const distractors = orderedCandidates.slice(0, 3);
   return shuffleArray([correctCard].concat(distractors));
@@ -2338,7 +2491,7 @@ function updateQuizLevelBadge(deckId, cardKey) {
   const lvBadge = elAny('q-level-badge', 'current-level-badge');
   if (!lvBadge) return;
   const lv = getCardLevel(deckId, cardKey);
-  lvBadge.className = `lv-badge lv-${lv} shrink-0`;
+  lvBadge.className = `lv-badge lv-${lv}`;
   lvBadge.textContent = `Lv${lv}`;
   lvBadge.title = LEVEL_LABELS[lv] || '';
 }
@@ -2350,22 +2503,10 @@ function hideFeedbackBanner() {
   banner.classList.remove('is-correct', 'is-wrong');
 }
 
-function showFeedbackBanner(isCorrect, titleText, detailText, hintText = 'Chạm đáp án đúng để tiếp') {
+function showFeedbackBanner(isCorrect, text) {
   const banner = $('quiz-feedback-banner');
   if (!banner) return;
-
-  const titleEl = $('feedback-title');
-  const detailEl = $('feedback-detail');
-  const hintEl = $('feedback-hint');
-
-  if (titleEl && detailEl) {
-    titleEl.textContent = titleText;
-    detailEl.textContent = detailText;
-    if (hintEl) hintEl.textContent = hintText;
-  } else {
-    banner.textContent = `${titleText} • ${detailText}`;
-  }
-
+  banner.textContent = text;
   banner.classList.remove('hidden', 'is-correct', 'is-wrong');
   banner.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
 }
@@ -2415,24 +2556,23 @@ function renderQuestion() {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'option-btn';
+    btn.className =
+      'option-btn w-full text-left bg-[#1c1c1e] border-2 border-[#3a3a3c] hover:border-gray-500 rounded-2xl p-4 flex items-start gap-3.5 cursor-pointer select-none';
     btn.dataset.uid = opt.uid;
     btn.dataset.deck = opt.deckId;
     btn.dataset.key = opt.cardKey;
     btn.setAttribute('aria-expanded', 'false');
 
     btn.innerHTML = `
-      <span class="icon">${letter}</span>
-      <div class="meaning-wrap">
-        <div class="meaning-text">
-          <span class="meaning-main">${escapeHtml(parts.main || opt.meaning)}</span>
-          ${parts.hasNote ? `<span class="meaning-note">${escapeHtml(parts.note)}</span>` : ''}
-        </div>
+      <div class="icon w-8 h-8 rounded-full bg-[#2c3238] flex items-center justify-center font-bold text-gray-300 shrink-0 transition-colors mt-0.5">${letter}</div>
+      <div class="flex-1 min-w-0">
+        <div class="meaning-text leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(parts.main || opt.meaning)}</div>
+        ${parts.hasNote ? `<div class="meaning-note text-xs text-gray-400 mt-1.5 whitespace-pre-wrap break-words">${escapeHtml(parts.note)}</div>` : ''}
       </div>
-      ${parts.hasNote ? '<span class="option-note-badge" title="Ấn giữ để bung chú thích">•••</span>' : ''}
+      ${parts.hasNote ? '<span class="note-dot text-[10px] text-amber-300/80 shrink-0 mt-1" title="Ấn giữ để xem chú thích">•••</span>' : ''}
     `;
 
-    // Ấn giữ để bung chú thích (kèm thanh chạy .holding) mà không vô tình chọn đáp án
+    // Ấn giữ để bung chú thích mà không vô tình chọn đáp án
     let longPressTimer = null;
     let longPressTriggered = false;
     let startX = 0;
@@ -2443,7 +2583,6 @@ function renderQuestion() {
         clearTimeout(longPressTimer);
         longPressTimer = null;
       }
-      btn.classList.remove('holding');
     };
 
     btn.addEventListener('pointerdown', (e) => {
@@ -2454,11 +2593,9 @@ function renderQuestion() {
       clearPress();
 
       if (parts.hasNote && !appState.quizIsAnswered && settings.collapseMeaning) {
-        btn.classList.add('holding');
         longPressTimer = setTimeout(() => {
           longPressTriggered = true;
-          btn.classList.remove('holding');
-          const nextExpanded = !btn.classList.contains('expanded');
+          const nextExpanded = !btn.classList.contains('note-expanded');
           setOptionNoteExpanded(btn, nextExpanded);
           if (navigator.vibrate) {
             try { navigator.vibrate(15); } catch (_) {}
@@ -2489,12 +2626,12 @@ function renderQuestion() {
         longPressTriggered = false;
         return;
       }
-      const hasNoteNow = Boolean(btn.querySelector('.meaning-note'));
       if (appState.quizIsAnswered) {
+        // Sau khi chấm: chạm vào đáp án đúng để qua thẻ tiếp ngay
         if (btn.classList.contains('correct')) {
           goToNextQuestion();
-        } else if (hasNoteNow) {
-          setOptionNoteExpanded(btn, !btn.classList.contains('expanded'));
+        } else if (parts.hasNote) {
+          setOptionNoteExpanded(btn, !btn.classList.contains('note-expanded'));
         }
         return;
       }
@@ -2527,16 +2664,15 @@ function handleAnswer(clickedBtn, selectedCard, correctCard) {
   const allBtns = document.querySelectorAll('#options-container .option-btn');
 
   allBtns.forEach((btn) => {
-    btn.classList.remove('holding');
     setOptionNoteExpanded(btn, true);
     if (btn.dataset.uid === correctCard.uid) {
-      btn.classList.add('correct', 'tap-to-next');
-    } else if (btn === clickedBtn && !isCorrect) {
-      btn.classList.add('wrong');
-    } else {
-      btn.classList.add('dimmed');
+      btn.classList.add('correct');
     }
   });
+
+  if (!isCorrect && clickedBtn) {
+    clickedBtn.classList.add('wrong');
+  }
 
   const srsRes = updateSrsOnAnswer(correctCard.deckId, correctCard.cardKey, isCorrect);
   updateQuizLevelBadge(correctCard.deckId, correctCard.cardKey);
@@ -2548,17 +2684,14 @@ function handleAnswer(clickedBtn, selectedCard, correctCard) {
       : '';
     showFeedbackBanner(
       true,
-      '✅ Chính xác!',
-      `Lv${srsRes.prevLevel} → Lv${srsRes.newLevel}${progressSuffix} • Ôn sau ${formatIntervalShort(srsRes.interval)}`,
-      settings.autoNext ? 'Tự qua câu...' : 'Chạm đáp án đúng'
+      `✅ Chính xác! Lv${srsRes.prevLevel} → Lv${srsRes.newLevel}${progressSuffix} • Chạm đáp án đúng để tiếp`
     );
   } else {
+    // Sai: đẩy xuống cuối hàng đợi để bắt buộc ôn lại trong phiên
     appState.quizCards.push(correctCard);
     showFeedbackBanner(
       false,
-      '❌ Chưa đúng!',
-      `Lv${srsRes.prevLevel} → Lv${srsRes.newLevel} • Đã đưa xuống cuối để ôn lại`,
-      settings.autoNext ? 'Tự qua câu...' : 'Chạm đáp án đúng'
+      `❌ Chưa đúng! Lv${srsRes.prevLevel} → Lv${srsRes.newLevel} • Đã đưa xuống cuối • Chạm đáp án đúng để tiếp`
     );
   }
 
@@ -2636,6 +2769,7 @@ function refreshCurrentQuizAfterEdit(deckId, cardKey) {
   const updated = cached.cards.find((c) => c.cardKey === String(cardKey));
   if (!updated) return;
 
+  // Cập nhật các bản sao đang nằm trong hàng đợi quiz và kho đáp án nhiễu
   const syncList = (arr) => {
     if (!Array.isArray(arr)) return;
     for (let i = 0; i < arr.length; i += 1) {
@@ -2657,38 +2791,24 @@ function refreshCurrentQuizAfterEdit(deckId, cardKey) {
     if (kanjiEl) kanjiEl.textContent = updated.hira_kata ? (updated.kanji || '') : '';
   }
 
+  // Cập nhật nội dung nút đáp án nếu thẻ vừa sửa đang hiển thị
   const targetUid = makeEditUid(deckId, cardKey);
   const parts = splitMeaningParts(updated.meaning);
   document.querySelectorAll('#options-container .option-btn').forEach((btn) => {
     if (btn.dataset.uid !== targetUid) return;
-    const textWrap = btn.querySelector('.meaning-text');
-    let mainEl = btn.querySelector('.meaning-main');
-    if (!mainEl && textWrap) {
-      mainEl = document.createElement('span');
-      mainEl.className = 'meaning-main';
-      textWrap.prepend(mainEl);
-    }
-    if (mainEl) mainEl.textContent = parts.main || updated.meaning;
-
+    const meanEl = btn.querySelector('.meaning-text');
+    if (meanEl) meanEl.textContent = parts.main || updated.meaning;
     let noteEl = btn.querySelector('.meaning-note');
-    let badgeEl = btn.querySelector('.option-note-badge');
     if (parts.hasNote) {
-      if (!noteEl && textWrap) {
-        noteEl = document.createElement('span');
-        noteEl.className = 'meaning-note';
-        textWrap.appendChild(noteEl);
+      if (!noteEl) {
+        noteEl = document.createElement('div');
+        noteEl.className = 'meaning-note text-xs text-gray-400 mt-1.5 whitespace-pre-wrap break-words';
+        const wrap = meanEl ? meanEl.parentElement : btn;
+        wrap.appendChild(noteEl);
       }
-      if (noteEl) noteEl.textContent = parts.note;
-      if (!badgeEl) {
-        badgeEl = document.createElement('span');
-        badgeEl.className = 'option-note-badge';
-        badgeEl.title = 'Ấn giữ để bung chú thích';
-        badgeEl.textContent = '•••';
-        btn.appendChild(badgeEl);
-      }
-    } else {
-      if (noteEl) noteEl.remove();
-      if (badgeEl) badgeEl.remove();
+      noteEl.textContent = parts.note;
+    } else if (noteEl) {
+      noteEl.remove();
     }
   });
 }
@@ -2699,8 +2819,8 @@ function bindQuizEvents() {
   bindButton('quiz-feedback-banner', () => {
     if (appState.quizIsAnswered) goToNextQuestion();
   });
-  bindButton(['btn-play-audio', 'btn-play-q', 'btn-quiz-audio'], playQuestionAudio);
-  bindButton(['btn-quiz-edit', 'btn-edit-current-word', 'btn-edit-word'], () => {
+  bindButton(['btn-play-q', 'btn-quiz-audio'], playQuestionAudio);
+  bindButton(['btn-edit-current-word', 'btn-edit-word'], () => {
     const currentCard = appState.quizCards && appState.quizCards[appState.quizIndex];
     if (!currentCard) return;
     openEditWordModal(currentCard.deckId, currentCard.cardKey);
@@ -2708,23 +2828,6 @@ function bindQuizEvents() {
 }
 
 // ================= MODAL SỬA TỪ TRỰC TIẾP (ĐỒNG BỘ WORD_EDITS) =================
-function updateEditWordPreview() {
-  const meanInput = elAny('edit-word-meaning', 'edit-meaning');
-  const mainEl = $('edit-word-preview-main');
-  const noteEl = $('edit-word-preview-note');
-  if (!mainEl || !noteEl) return;
-
-  const parts = splitMeaningParts(meanInput ? meanInput.value : '');
-  mainEl.textContent = parts.main || '(Trống)';
-  if (parts.hasNote) {
-    noteEl.textContent = parts.note;
-    noteEl.classList.remove('hidden');
-  } else {
-    noteEl.textContent = '';
-    noteEl.classList.add('hidden');
-  }
-}
-
 async function openEditWordModal(deckId, cardKey) {
   let cached = deckCardsCache[deckId];
   if (!cached) {
@@ -2752,11 +2855,11 @@ async function openEditWordModal(deckId, cardKey) {
     raw: Object.assign({}, card.raw)
   };
 
-  const hiraInput = elAny('edit-word-hira', 'edit-hira');
-  const kanjiInput = elAny('edit-word-kanji', 'edit-kanji');
-  const meanInput = elAny('edit-word-meaning', 'edit-meaning');
+  const hiraInput = elAny('edit-hira', 'edit-word-hira');
+  const kanjiInput = elAny('edit-kanji', 'edit-word-kanji');
+  const meanInput = elAny('edit-meaning', 'edit-word-meaning');
   const metaEl = elAny('edit-word-meta', 'edit-word-info');
-  const resetBtn = elAny('btn-reset-edit-word', 'btn-reset-word-edit');
+  const resetBtn = elAny('btn-reset-word-edit', 'btn-reset-edit-word');
 
   if (hiraInput) hiraInput.value = card.hira_kata;
   if (kanjiInput) kanjiInput.value = card.kanji;
@@ -2773,7 +2876,6 @@ async function openEditWordModal(deckId, cardKey) {
     resetBtn.classList.toggle('hidden', !wordEdits[card.uid]);
   }
 
-  updateEditWordPreview();
   modal.classList.remove('hidden');
   if (hiraInput) hiraInput.focus();
 }
@@ -2788,9 +2890,9 @@ function saveWordEditFromModal() {
   const target = appState.editTarget;
   if (!target) return;
 
-  const hiraInput = elAny('edit-word-hira', 'edit-hira');
-  const kanjiInput = elAny('edit-word-kanji', 'edit-kanji');
-  const meanInput = elAny('edit-word-meaning', 'edit-meaning');
+  const hiraInput = elAny('edit-hira', 'edit-word-hira');
+  const kanjiInput = elAny('edit-kanji', 'edit-word-kanji');
+  const meanInput = elAny('edit-meaning', 'edit-word-meaning');
 
   const hira = normalizeText(hiraInput ? hiraInput.value : '');
   const kanji = normalizeText(kanjiInput ? kanjiInput.value : '');
@@ -2845,14 +2947,13 @@ function saveWordEditFromModal() {
 function resetWordEditToRaw() {
   const target = appState.editTarget;
   if (!target) return;
-  const hiraInput = elAny('edit-word-hira', 'edit-hira');
-  const kanjiInput = elAny('edit-word-kanji', 'edit-kanji');
-  const meanInput = elAny('edit-word-meaning', 'edit-meaning');
+  const hiraInput = elAny('edit-hira', 'edit-word-hira');
+  const kanjiInput = elAny('edit-kanji', 'edit-word-kanji');
+  const meanInput = elAny('edit-meaning', 'edit-word-meaning');
 
   if (hiraInput) hiraInput.value = target.raw.hira_kata;
   if (kanjiInput) kanjiInput.value = target.raw.kanji;
   if (meanInput) meanInput.value = target.raw.meaning;
-  updateEditWordPreview();
 
   if (wordEdits[target.uid] && !wordEdits[target.uid].syncedAt) {
     delete wordEdits[target.uid];
@@ -2871,15 +2972,9 @@ function resetWordEditToRaw() {
 }
 
 function bindEditWordEvents() {
-  bindButton(['btn-close-edit', 'btn-close-edit-word'], closeEditWordModal);
-  bindButton(['btn-cancel-edit', 'btn-cancel-edit-word'], closeEditWordModal);
-  bindButton(['btn-save-edit', 'btn-save-word-edit', 'btn-save-edit-word'], saveWordEditFromModal);
-  bindButton(['btn-reset-edit-word', 'btn-reset-word-edit'], resetWordEditToRaw);
-
-  const meanInput = elAny('edit-word-meaning', 'edit-meaning');
-  if (meanInput) {
-    meanInput.addEventListener('input', updateEditWordPreview);
-  }
+  bindButton(['btn-close-edit-word', 'btn-cancel-edit-word'], closeEditWordModal);
+  bindButton(['btn-save-word-edit', 'btn-save-edit-word'], saveWordEditFromModal);
+  bindButton(['btn-reset-word-edit', 'btn-reset-edit-word'], resetWordEditToRaw);
 
   const form = $('edit-word-form');
   if (form) {
@@ -2990,18 +3085,15 @@ function findBestJaSystemVoice() {
 }
 
 function playCloudAudio(text, langCode) {
-  let fallbackTriggered = false;
-  const triggerFallback = () => {
-    if (fallbackTriggered) return;
-    fallbackTriggered = true;
-    speakFallback(text, langCode);
-  };
-
   const url = `https://translate.googleapis.com/translate_tts?client=gtx&ie=UTF-8&tl=${encodeURIComponent(langCode)}&q=${encodeURIComponent(text)}`;
   cloudAudio.referrerPolicy = 'no-referrer';
   cloudAudio.src = url;
-  cloudAudio.onerror = triggerFallback;
-  cloudAudio.play().catch(triggerFallback);
+  cloudAudio.onerror = () => {
+    speakFallback(text, langCode);
+  };
+  cloudAudio.play().catch(() => {
+    speakFallback(text, langCode);
+  });
 }
 
 function speakFallback(text, langCode) {
@@ -3027,7 +3119,6 @@ function playCustomAudio(text, isAnswer = false) {
     window.speechSynthesis.cancel();
   } catch (_) {}
   try {
-    cloudAudio.onerror = null;
     cloudAudio.pause();
     cloudAudio.currentTime = 0;
   } catch (_) {}
@@ -3115,10 +3206,6 @@ function syncSettingsToInputs() {
 }
 
 function openSettingsModal() {
-  if (appState.settingsCloseTimer) {
-    clearTimeout(appState.settingsCloseTimer);
-    appState.settingsCloseTimer = null;
-  }
   syncSettingsToInputs();
   updateSyncStatusUI();
   const modal = $('settings-modal');
@@ -3133,14 +3220,10 @@ function closeSettingsModal() {
   const modal = $('settings-modal');
   const content = $('settings-content');
   if (content) content.classList.remove('open');
-  if (appState.settingsCloseTimer) clearTimeout(appState.settingsCloseTimer);
   if (modal) {
-    appState.settingsCloseTimer = setTimeout(() => {
-      appState.settingsCloseTimer = null;
-      if (!content || !content.classList.contains('open')) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }, 240);
   }
 }
@@ -3284,51 +3367,11 @@ function getImportDelimiter(name, customId) {
   const selected = checked ? checked.value : (name === 'term_def' ? 'tab' : 'newline');
   if (selected === 'tab') return '\t';
   if (selected === 'comma') return ',';
-  if (selected === 'plusplus') return '++';
   if (selected === 'newline') return '\n';
   if (selected === 'semicolon') return ';';
-  if (selected === 'double_star') return '**';
   const customNode = $(customId);
   const customVal = customNode ? unescapeDelimiter(customNode.value) : '';
   return customVal || (name === 'term_def' ? '\t' : '\n');
-}
-
-function syncImportPresetHighlight() {
-  const termDef = (document.querySelector('input[name="term_def"]:checked') || {}).value;
-  const cardSep = (document.querySelector('input[name="card_sep"]:checked') || {}).value;
-
-  let activePreset = 'custom';
-  if (termDef === 'tab' && cardSep === 'newline') activePreset = 'knowt';
-  else if (termDef === 'plusplus' && cardSep === 'double_star') activePreset = 'quizlet';
-
-  document.querySelectorAll('.import-preset-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.preset === activePreset);
-  });
-}
-
-function applyImportPreset(preset) {
-  const setRadio = (name, val) => {
-    const r = document.querySelector(`input[name="${name}"][value="${val}"]`);
-    if (r) r.checked = true;
-  };
-
-  if (preset === 'knowt') {
-    setRadio('term_def', 'tab');
-    setRadio('card_sep', 'newline');
-  } else if (preset === 'quizlet') {
-    setRadio('term_def', 'plusplus');
-    setRadio('card_sep', 'double_star');
-  }
-
-  document.querySelectorAll('.import-preset-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.preset === preset);
-  });
-
-  if (preset === 'custom') {
-    const customInput = $('custom-term-def');
-    if (customInput) customInput.focus();
-  }
-  renderImportPreview();
 }
 
 function renderImportPreview() {
@@ -3406,39 +3449,16 @@ function bindImportEvents() {
     if (!modal) return;
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    syncImportPresetHighlight();
   });
   bindButton('btn-close-import', closeImportModal);
   bindButton('btn-cancel-import', closeImportModal);
 
-  document.querySelectorAll('.import-preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      applyImportPreset(btn.dataset.preset || 'custom');
-    });
-  });
-
-  const textarea = $('import-textarea');
-  if (textarea) textarea.addEventListener('input', renderImportPreview);
-
-  const sepInputs = document.querySelectorAll(
-    'input[name="term_def"], input[name="card_sep"], #custom-term-def, #custom-card-sep'
+  const inputs = document.querySelectorAll(
+    '#import-textarea, input[name="term_def"], input[name="card_sep"], #custom-term-def, #custom-card-sep'
   );
-  sepInputs.forEach((el) => {
-    el.addEventListener('input', () => {
-      if (el.id === 'custom-term-def') {
-        const r = document.querySelector('input[name="term_def"][value="custom"]');
-        if (r) r.checked = true;
-      } else if (el.id === 'custom-card-sep') {
-        const r = document.querySelector('input[name="card_sep"][value="custom"]');
-        if (r) r.checked = true;
-      }
-      syncImportPresetHighlight();
-      renderImportPreview();
-    });
-    el.addEventListener('change', () => {
-      syncImportPresetHighlight();
-      renderImportPreview();
-    });
+  inputs.forEach((el) => {
+    el.addEventListener('input', renderImportPreview);
+    el.addEventListener('change', renderImportPreview);
   });
 
   bindButton('btn-save-import', async () => {
@@ -3447,10 +3467,8 @@ function bindImportEvents() {
       return;
     }
     const nameInput = $('import-filename');
-    const folderInput = $('import-folder');
     let fileName = (nameInput ? nameInput.value : '').trim() || 'bai_moi';
     if (!fileName.endsWith('.json')) fileName += '.json';
-    const folderHint = (folderInput ? folderInput.value : '').trim().replace(/^\/+|\/+$/g, '');
     const jsonString = JSON.stringify(appState.importCards, null, 2);
 
     try {
@@ -3473,8 +3491,7 @@ function bindImportEvents() {
         link.remove();
         URL.revokeObjectURL(url);
       }
-      const targetMsg = folderHint ? ` (chép vào data/${folderHint}/)` : '';
-      showToast(`Đã lưu ${fileName} (${appState.importCards.length} thẻ)${targetMsg}!`, 'ok', 3200);
+      showToast(`Đã lưu ${fileName} (${appState.importCards.length} thẻ)!`, 'ok');
       closeImportModal();
     } catch (err) {
       if (err && err.name !== 'AbortError') {

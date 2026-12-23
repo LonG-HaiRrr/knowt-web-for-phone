@@ -10,6 +10,7 @@
   --fw-kanji: normal;
 
   --fs-mean: 19px;
+  --fs-mean-note: 13px;
   --ff-mean: sans-serif;
 }
 
@@ -179,7 +180,8 @@ h6 {
 }
 
 /* Điều hướng thư mục & Ôn chéo */
-.folder-nav {
+.folder-nav,
+.lobby-inline-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -200,36 +202,48 @@ h6 {
   color: #a1a1aa;
 }
 
-.crumb-btn {
+.crumb-btn,
+.breadcrumb-btn {
   color: #38bdf8;
   font-weight: 600;
+  font-size: 12px;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 2px 6px;
   border-radius: 6px;
+  background: transparent;
+  border: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.crumb-btn:hover {
+.crumb-btn:hover,
+.breadcrumb-btn:hover {
   background: rgba(56, 189, 248, 0.12);
 }
 
-.crumb-current {
+.crumb-current,
+.breadcrumb-btn.active {
   color: #ffffff;
   font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
 }
 
-.btn-study-folder {
+.btn-study-folder,
+.interleave-btn {
   background: linear-gradient(135deg, #0ea5e9, #6366f1);
   color: #fff;
+  border: none;
   border-radius: 10px;
   padding: 5px 10px;
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
   cursor: pointer;
+  white-space: nowrap;
   transition: transform 0.15s ease, opacity 0.2s ease;
 }
 
-.btn-study-folder:active {
+.btn-study-folder:active,
+.interleave-btn:active {
   transform: scale(0.95);
 }
 
@@ -296,6 +310,69 @@ h6 {
 .lv-8  { background: rgba(6, 182, 212, 0.20); color: #67e8f9; border-color: rgba(6, 182, 212, 0.45); }
 .lv-9  { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border-color: rgba(59, 130, 246, 0.5); }
 .lv-10 { background: rgba(168, 85, 247, 0.24); color: #e9d5ff; border-color: rgba(192, 132, 252, 0.6); }
+
+/* ============== BADGE & THANH PHÂN BỔ 9 BẬC ============== */
+.srs-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.srs-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.srs-badge.srs-due {
+  background: rgba(244, 63, 94, 0.16);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.45);
+}
+
+.lv-dist-bar {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  background: #2c2c32;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.progress-summary .lv-dist-bar {
+  flex: 0 0 100%;
+}
+
+.lv-dist-bar > span {
+  display: block;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+/* Đảm bảo phần đã học rất nhỏ (vd 1/3688 ở thư mục nihongo) vẫn nhìn thấy */
+.lv-dist-bar > span:not(.lv-seg-0) {
+  min-width: 3px;
+  flex-shrink: 0;
+}
+
+.lv-seg-10      { background: #a855f7; } /* Thuộc sâu Lv10 */
+.lv-seg-9       { background: #3b82f6; } /* Chuyên gia Lv9 */
+.lv-seg-8       { background: #06b6d4; } /* Vững vàng Lv8 */
+.lv-seg-6       { background: #22c55e; } /* Quen thuộc Lv6 */
+.lv-seg-5       { background: #84cc16; } /* Khá quen Lv5 */
+.lv-seg-3       { background: #eab308; } /* Đang nhớ Lv3 */
+.lv-seg-2       { background: #f97316; } /* Nhận mặt Lv2 */
+.lv-seg-1       { background: #ef4444; } /* Mới chạm Lv1 */
+.lv-seg-0-wrong { background: #dc2626; } /* Đã làm nhưng sai ở Lv0 */
+.lv-seg-0       { background: #2f2f36; flex: 1 1 0%; min-width: 0; } /* Chưa học */
 
 /* ============== QUIZ SCREEN ============== */
 .quiz-top-icon-btn {
@@ -368,6 +445,7 @@ h6 {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   animation: slideBannerDown 0.18s ease-out;
   pointer-events: auto;
+  cursor: pointer;
 }
 
 .feedback-banner.is-correct {
@@ -410,7 +488,7 @@ h6 {
   margin-top: 6px;
 }
 
-/* Đáp án & Thu gọn dòng 1 / Ấn giữ bung chú thích */
+/* Đáp án: dòng 1 cỡ --fs-mean; dòng 2+ hiện sẵn cỡ --fs-mean-note, ấn giữ phóng bằng --fs-mean */
 .option-btn {
   position: relative;
   overflow: hidden;
@@ -436,7 +514,7 @@ h6 {
   transform: scale(0.985);
 }
 
-/* Thanh chạy phản hồi khi đang ấn giữ để bung chú thích */
+/* Thanh chạy phản hồi khi đang ấn giữ để phóng to dòng phụ */
 .option-btn::after {
   content: "";
   position: absolute;
@@ -479,55 +557,62 @@ h6 {
   min-width: 0;
 }
 
-.meaning-text {
+.meaning-text,
+.meaning-main {
+  display: block;
   font-size: var(--fs-mean) !important;
   font-family: var(--ff-mean) !important;
   line-height: 1.38;
   word-break: break-word;
 }
 
-.meaning-main {
-  display: block;
-}
-
 .meaning-note {
   display: block;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.16);
-  font-size: 0.8em;
-  color: #cbd5e1;
-  white-space: pre-line;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.14);
+  font-family: var(--ff-mean) !important;
+  font-size: var(--fs-mean) !important;
+  line-height: 1.38;
+  color: #e4e4e7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  transition: font-size 0.16s ease, color 0.16s ease;
 }
 
-/* Chế độ thu gọn nghĩa dòng 1 */
-#quiz-screen.collapse-meanings .option-btn:not(.expanded) .meaning-main {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Chế độ thu nhỏ dòng phụ: vẫn HIỆN tất cả dòng \n ở cỡ --fs-mean-note, ấn giữ phóng bằng --fs-mean */
+#quiz-screen.collapse-meanings .option-btn:not(.expanded):not(.note-expanded) .meaning-note {
+  font-size: var(--fs-mean-note) !important;
+  line-height: 1.34;
+  color: #a1a1aa;
 }
 
-#quiz-screen.collapse-meanings .option-btn:not(.expanded) .meaning-note {
-  display: none;
+.option-btn.expanded .meaning-note,
+.option-btn.note-expanded .meaning-note {
+  font-size: var(--fs-mean) !important;
+  color: #f4f4f5;
 }
 
-/* Dấu chấm nhỏ báo hiệu thẻ có chú thích dòng 2+ để ấn giữ */
-.option-note-badge {
+/* Huy hiệu nhỏ báo hiệu thẻ có dòng phụ 2+ để ấn giữ */
+.option-note-badge,
+.note-dot {
   flex-shrink: 0;
-  align-self: center;
-  font-size: 11px;
+  align-self: flex-start;
+  font-size: 10px;
   font-weight: 700;
   color: #93c5fd;
   background: rgba(59, 130, 246, 0.16);
   border: 1px solid rgba(59, 130, 246, 0.35);
   border-radius: 9999px;
   padding: 1px 6px;
-  line-height: 1.3;
+  line-height: 1.35;
+  margin-top: 2px;
 }
 
-.option-btn.expanded .option-note-badge {
+.option-btn.expanded .option-note-badge,
+.option-btn.note-expanded .option-note-badge,
+.option-btn.expanded .note-dot,
+.option-btn.note-expanded .note-dot {
   color: #fde68a;
   background: rgba(245, 158, 11, 0.16);
   border-color: rgba(245, 158, 11, 0.4);
@@ -546,7 +631,7 @@ h6 {
 .option-btn.wrong {
   border-color: #f87171 !important;
   background-color: rgba(248, 113, 113, 0.10) !important;
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 .option-btn.wrong .icon {
@@ -554,8 +639,9 @@ h6 {
   color: #ffffff !important;
 }
 
-.option-btn.dimmed {
-  opacity: 0.45;
+.option-btn.dimmed,
+#quiz-screen.has-answered .option-btn:not(.correct):not(.wrong) {
+  opacity: 0.5;
 }
 
 .option-btn.tap-to-next {
@@ -790,13 +876,7 @@ h6 {
   }
 
   #q-hira {
-    font-size: 54px !important;
     margin-bottom: 14px !important;
-    font-weight: 500 !important;
-  }
-
-  #q-kanji {
-    font-size: 40px !important;
   }
 
   #options-container {
@@ -821,7 +901,7 @@ h6 {
     min-height: 74px;
     padding: 14px 18px !important;
     border-radius: 14px !important;
-    align-items: center;
+    align-items: flex-start;
   }
 
   .option-btn:hover:not(:disabled) {
@@ -836,11 +916,6 @@ h6 {
     background-color: #e4e4e7 !important;
     color: #18181b !important;
     font-size: 13px !important;
-  }
-
-  .option-btn .meaning-text {
-    font-size: 20px !important;
-    font-weight: 500;
   }
 
   #settings-content {

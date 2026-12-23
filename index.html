@@ -11,7 +11,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="icon" href="logo.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body class="bg-[#000000] text-white font-sans w-full flex justify-center items-center overflow-hidden">
 
@@ -55,7 +55,7 @@
       </div>
 
       <!-- Thanh tìm kiếm & sắp xếp (chống tràn mobile) -->
-      <div class="search-sort-bar mb-3 shrink-0">
+      <div class="search-sort-bar mb-2.5 shrink-0">
         <input type="text" id="search-deck" placeholder="🔍 Tìm bài học hoặc thư mục..." class="bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-3 py-2 outline-none focus:border-[#14d45e] transition text-sm">
         <select id="sort-deck" class="bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-2 outline-none text-xs cursor-pointer hover:bg-[#2c2c2e]">
           <option value="due">Cần ôn ưu tiên</option>
@@ -65,6 +65,9 @@
           <option value="za">Z ➔ A</option>
         </select>
       </div>
+
+      <!-- Tóm tắt thống kê nhanh -->
+      <div id="lobby-stats" class="flex flex-wrap gap-1.5 mb-2.5 shrink-0"></div>
 
       <!-- Điều hướng thư mục & Ôn chéo -->
       <div id="folder-nav" class="folder-nav hidden mb-3 shrink-0">
@@ -128,7 +131,7 @@
           <div class="question-block mb-3 shrink-0">
             <h1 id="q-hira" class="font-bold mb-1.5 transition-all text-center">...</h1>
             <h2 id="q-kanji" class="text-gray-300 transition-all text-center">...</h2>
-            <p id="q-hint" class="q-hint hidden">Ấn giữ đáp án để bung chú thích</p>
+            <p id="q-hint" class="q-hint hidden">Ấn giữ đáp án để phóng to dòng phụ (2+)</p>
           </div>
 
           <!-- Danh sách 4 đáp án -->
@@ -177,6 +180,8 @@
             <div class="grid grid-cols-2 gap-2">
               <button id="btn-sync-now" class="settings-action-btn bg-emerald-600 hover:bg-emerald-500 text-white">🔄 Đồng bộ ngay</button>
               <button id="btn-force-reload-decks" class="settings-action-btn bg-[#25324a] hover:bg-[#314262] text-blue-200">♻️ Tải lại danh sách</button>
+              <button id="btn-test-sync" class="settings-action-btn bg-[#1f2f38] hover:bg-[#2a3f4b] text-sky-200">🔌 Kiểm tra kết nối</button>
+              <button id="btn-force-full-sync" class="settings-action-btn bg-[#2a243d] hover:bg-[#362f4f] text-purple-200">☁️ Đồng bộ toàn bộ</button>
               <button id="btn-export-backup" class="settings-action-btn bg-[#2c2c2e] hover:bg-[#3a3a3c] text-gray-100">📤 Xuất backup</button>
               <button id="btn-import-backup" class="settings-action-btn bg-[#2c2c2e] hover:bg-[#3a3a3c] text-gray-100">📥 Nhập backup</button>
               <input type="file" id="input-import-backup" accept="application/json,.json" class="hidden">
@@ -202,8 +207,8 @@
 
           <div class="flex justify-between items-center bg-[#231f16] p-3 rounded-xl border border-amber-500/40">
             <div class="pr-2">
-              <div class="font-bold text-sm text-amber-300">Thu gọn nghĩa dòng 1</div>
-              <div class="text-[11px] text-gray-400">Ấn giữ đáp án để bung chú thích dòng 2+</div>
+              <div class="font-bold text-sm text-amber-300">Thu nhỏ dòng phụ (2+)</div>
+              <div class="text-[11px] text-gray-400">Hiện sẵn dòng 2+ cỡ nhỏ; ấn giữ để phóng bằng dòng 1</div>
             </div>
             <input type="checkbox" id="set-collapse-meaning" checked class="w-5 h-5 accent-amber-500 cursor-pointer shrink-0">
           </div>
@@ -284,18 +289,28 @@
             <input type="range" id="fs-kanji" min="12" max="45" value="33" class="w-full accent-green-500">
           </div>
 
-          <!-- Nghĩa -->
+          <!-- Nghĩa (dòng 1 & dòng phụ 2+) -->
           <div class="bg-[#18181b] p-3 rounded-xl border border-gray-700">
             <div class="text-xs font-bold text-orange-400 mb-2 flex justify-between">
-              <span>Chữ Nghĩa (Đáp án)</span>
+              <span>Chữ Nghĩa dòng 1 (Đáp án)</span>
               <span id="fs-mean-val">19px</span>
             </div>
             <select id="ff-mean" class="w-full bg-[#2c2c2e] text-white text-xs p-2 rounded mb-2.5 outline-none border border-gray-600">
               <option value="sans-serif">Cơ bản (Sans-serif)</option>
               <option value="serif">Có chân (Serif)</option>
             </select>
-            <input type="range" id="fs-mean" min="12" max="45" value="19" class="w-full accent-orange-500">
+            <input type="range" id="fs-mean" min="12" max="45" value="19" class="w-full accent-orange-500 mb-3">
+
+            <div class="text-xs font-bold text-amber-300 mb-1.5 flex justify-between pt-2 border-t border-gray-700/80">
+              <span>Cỡ chữ dòng phụ (xuống dòng 2+)</span>
+              <span id="fs-mean-note-val">13px</span>
+            </div>
+            <input type="range" id="fs-mean-note" min="10" max="36" value="13" class="w-full accent-amber-400">
           </div>
+
+          <button id="btn-reset-typography" type="button" class="settings-action-btn bg-[#27272a] hover:bg-[#3f3f46] text-gray-200 border border-[#3f3f46] w-full">
+            ↺ Đặt lại font chữ mặc định
+          </button>
 
         </div>
       </div>
@@ -378,10 +393,10 @@
             <textarea id="edit-word-meaning" rows="4" class="edit-input resize-y min-h-[96px]" placeholder="Dòng 1: nghĩa chính ngắn gọn&#10;Dòng 2+: ví dụ, loại từ, lưu ý..."></textarea>
           </div>
 
-          <!-- Xem trước cách hiển thị thu gọn / bung -->
+          <!-- Xem trước cách hiển thị dòng 1 & dòng phụ -->
           <div class="bg-[#111114] border border-[#2d2d34] rounded-xl p-3">
             <div class="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5 font-bold">Xem trước khi làm trắc nghiệm</div>
-            <div id="edit-word-preview-main" class="text-sm text-white font-medium truncate">(Trống)</div>
+            <div id="edit-word-preview-main" class="text-sm text-white font-medium break-words">(Trống)</div>
             <div id="edit-word-preview-note" class="hidden text-xs text-gray-400 mt-1.5 pt-1.5 border-t border-dashed border-gray-700 whitespace-pre-line"></div>
           </div>
 
@@ -462,8 +477,9 @@
           <span class="text-xs text-gray-400 shrink-0">.json</span>
         </div>
         <div class="flex gap-2 shrink-0">
-          <button id="btn-cancel-import" class="flex-1 sm:flex-none px-4 py-2 bg-[#2a2c41] text-white rounded-lg text-sm font-semibold hover:bg-[#3f4260] transition">Hủy</button>
-          <button id="btn-save-import" class="flex-1 sm:flex-none px-4 py-2 bg-[#5865f2] text-white rounded-lg text-sm font-bold hover:bg-[#4752c4] transition">Lưu file</button>
+          <button id="btn-try-import" type="button" class="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-700 text-white rounded-lg text-sm font-semibold hover:bg-emerald-600 transition">Học thử</button>
+          <button id="btn-cancel-import" type="button" class="flex-1 sm:flex-none px-4 py-2 bg-[#2a2c41] text-white rounded-lg text-sm font-semibold hover:bg-[#3f4260] transition">Hủy</button>
+          <button id="btn-save-import" type="button" class="flex-1 sm:flex-none px-4 py-2 bg-[#5865f2] text-white rounded-lg text-sm font-bold hover:bg-[#4752c4] transition">Lưu file</button>
         </div>
       </div>
     </div>
@@ -471,6 +487,6 @@
   </div> <!-- KẾT THÚC MOBILE FRAME -->
 
   <!-- app.js sẽ tự nạp decks_index.js?t=... để tránh kẹt cache điện thoại -->
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
