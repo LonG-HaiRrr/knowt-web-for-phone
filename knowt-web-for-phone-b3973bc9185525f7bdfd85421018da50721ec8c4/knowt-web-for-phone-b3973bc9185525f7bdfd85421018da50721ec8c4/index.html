@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Trắc nghiệm Knowt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="logo.png" type="image/png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css?v=6">
+</head>
+<body class="bg-[#000000] text-white font-sans w-full flex justify-center items-center overflow-hidden">
+
+  <!-- KHUNG ỨNG DỤNG (Mobile full-screen, PC mở rộng 1200px) -->
+  <div id="mobile-frame" class="w-full max-w-[450px] bg-[#111111] flex flex-col relative sm:border-x sm:border-[#333] shadow-2xl overflow-hidden">
+
+    <!-- Toast thông báo nổi -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- ================= LOBBY SCREEN ================= -->
+    <div id="lobby-screen" class="flex-1 px-4 py-5 flex flex-col h-full overflow-y-auto w-full mx-auto">
+
+      <!-- Logo trang chủ & GitHub -->
+      <div class="zone_logo mb-3">
+        <a href="https://long-hairrr.github.io/CV-on-web" class="icon_trangchu" title="Trang chủ CV">
+          <img src="logo_trangchu.png" alt="Logo" class="h-11 w-auto max-w-[180px] object-contain rounded-full transition-transform hover:scale-105">
+        </a>
+        <a href="https://github.com/LonG-HaiRrr/knowt-web-for-phone" target="_blank" rel="noopener noreferrer" class="social-icon text-gray-200 hover:text-white transition" title="GitHub Repository">
+          <i class="fa-brands fa-github text-3xl"></i>
+        </a>
+      </div>
+
+      <!-- Tiêu đề & nút chức năng -->
+      <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
+        <h6 class="text-2xl font-bold truncate" style="color:#14d45e;">Thư viện</h6>
+        <div class="flex gap-2 shrink-0">
+          <button id="btn-open-progress" class="lobby-icon-btn bg-[#1c2c36] text-[#3ca3f0] border border-[#2c4b5e]" title="Xem tiến độ từ vựng">📊</button>
+          <button id="btn-sync-lobby" class="lobby-icon-btn bg-[#1a2b22] text-[#4ade80] border border-[#264b36]" title="Đồng bộ Google Sheets">🔄</button>
+          <button id="btn-open-import" class="lobby-icon-btn bg-[#0070ef] text-white" title="Nhập dữ liệu">📥</button>
+          <button id="btn-settings-lobby" class="lobby-icon-btn bg-[#222222] text-white border border-[#333]" title="Cài đặt">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Thanh trạng thái đồng bộ -->
+      <div id="sync-status-bar" class="sync-status-bar mb-3 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="sync-status-dot" class="sync-dot"></span>
+          <span id="sync-status-text" class="truncate text-xs text-gray-300">Chưa đồng bộ</span>
+        </div>
+        <span id="sync-pending-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 shrink-0">0 chờ</span>
+      </div>
+
+      <!-- Thanh tìm kiếm & sắp xếp (chống tràn mobile) -->
+      <div class="search-sort-bar mb-2.5 shrink-0">
+        <input type="text" id="search-deck" placeholder="🔍 Tìm bài học hoặc thư mục..." class="bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-3 py-2 outline-none focus:border-[#14d45e] transition text-sm">
+        <select id="sort-deck" class="bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-2 outline-none text-xs cursor-pointer hover:bg-[#2c2c2e]">
+          <option value="due">Cần ôn ưu tiên</option>
+          <option value="date-added">Ngày thêm (Mới)</option>
+          <option value="date-modified">Ngày sửa (Mới)</option>
+          <option value="az">A ➔ Z</option>
+          <option value="za">Z ➔ A</option>
+        </select>
+      </div>
+
+      <!-- Tóm tắt thống kê nhanh -->
+      <div id="lobby-stats" class="flex flex-wrap gap-1.5 mb-2.5 shrink-0"></div>
+
+      <!-- Điều hướng thư mục & Ôn chéo -->
+      <div id="folder-nav" class="folder-nav hidden mb-3 shrink-0">
+        <div id="folder-breadcrumb" class="folder-breadcrumb"></div>
+        <button id="btn-study-folder" class="btn-study-folder hidden" title="Ôn xen kẽ các bài trong thư mục này">
+          🔀 Ôn chéo
+        </button>
+      </div>
+
+      <!-- Danh sách thư mục & bài học -->
+      <div id="deck-list" class="flex flex-col gap-3 pb-6">
+        <!-- JS tự động tải danh sách vào đây -->
+      </div>
+    </div>
+
+    <!-- ================= QUIZ SCREEN ================= -->
+    <div id="quiz-screen" class="hidden flex-1 flex-col h-full overflow-hidden w-full mx-auto collapse-meanings">
+
+      <!-- Top bar Quiz -->
+      <div class="quiz-topbar flex items-center justify-between px-3 py-2 shrink-0 gap-2">
+        <button id="btn-exit" class="quiz-top-icon-btn" title="Thoát (Esc)">✕</button>
+        <div class="flex-1 h-2 bg-[#333333] rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-[#14d45e] w-0 transition-all duration-300 rounded-full"></div>
+        </div>
+        <div class="flex gap-1.5 items-center shrink-0">
+          <div class="px-2.5 py-1 bg-[#1c2c36] text-[#3ca3f0] font-bold rounded-full flex items-center gap-1 text-xs">
+            <span id="card-counter">0</span> 🗡️
+          </div>
+          <button id="btn-quiz-edit" class="quiz-top-icon-btn" title="Sửa từ hiện tại (E)">✏️</button>
+          <button id="btn-settings-quiz" class="quiz-top-icon-btn" title="Cài đặt">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Thân Quiz + Banner kết quả nổi phía trên -->
+      <div class="quiz-body-container relative">
+
+        <!-- Banner kết quả nổi (không đẩy nhảy layout, vẫn cuộn đáp án thoải mái) -->
+        <div id="quiz-feedback-banner" class="feedback-banner hidden" role="status">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div id="feedback-title" class="font-bold text-sm truncate">Chính xác!</div>
+              <div id="feedback-detail" class="text-xs opacity-90 truncate"></div>
+            </div>
+            <span id="feedback-hint" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-black/25 shrink-0">Chạm đáp án đúng để tiếp</span>
+          </div>
+        </div>
+
+        <!-- Card chính (cho phép cuộn dọc toàn card nếu chú thích dài) -->
+        <div id="quiz-card" class="quiz-card bg-[#1c1c1e] flex-1 rounded-[20px] flex flex-col shadow-lg border border-[#2c2c2e] overflow-y-auto relative">
+
+          <!-- Header thẻ: tên bài + badge bậc SRS + loa trên phóng to -->
+          <div class="flex justify-between items-center gap-2 mb-3 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="current-deck-name" class="bg-[#3b2b35] text-[#d685af] px-2.5 py-1 rounded-lg text-xs font-semibold truncate max-w-[175px]">Đang tải...</span>
+              <span id="q-level-badge" class="lv-badge lv-0 shrink-0">Lv0</span>
+            </div>
+            <button id="btn-play-audio" class="btn-audio-top" title="Đọc lại (R)">🔊</button>
+          </div>
+
+          <!-- Khu vực câu hỏi -->
+          <div class="question-block mb-3 shrink-0">
+            <h1 id="q-hira" class="font-bold mb-1.5 transition-all text-center">...</h1>
+            <h2 id="q-kanji" class="text-gray-300 transition-all text-center">...</h2>
+            <p id="q-hint" class="q-hint hidden">Ấn giữ đáp án để phóng to dòng phụ (2+)</p>
+          </div>
+
+          <!-- Danh sách 4 đáp án -->
+          <div id="options-container" class="flex flex-col gap-2.5 mt-auto shrink-0 pb-2"></div>
+
+          <!-- Nút tiếp theo (cũng có thể chạm trực tiếp vào đáp án đúng) -->
+          <div id="next-btn-container" class="mt-3 hidden shrink-0 sticky bottom-0 pt-2 pb-1 bg-gradient-to-t from-[#1c1c1e] via-[#1c1c1e] to-transparent">
+            <button id="btn-manual-next" class="w-full bg-[#0070ef] hover:bg-blue-500 active:scale-[0.99] text-white font-bold py-3 rounded-2xl transition text-base">
+              Tiếp theo (Enter) ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SETTINGS MODAL ================= -->
+    <div id="settings-modal" class="absolute inset-0 bg-black/80 z-50 hidden flex-col justify-end">
+      <div class="bg-[#1c1c1e] rounded-t-[24px] p-5 border-t border-[#2c2c2e] transform transition-transform translate-y-full max-h-[88vh] overflow-y-auto" id="settings-content">
+
+        <div class="flex justify-between items-center mb-4 sticky top-0 bg-[#1c1c1e] z-10 pb-2 border-b border-[#2c2c2e]">
+          <h2 class="text-lg font-bold">Cài đặt Cấu hình</h2>
+          <button id="btn-close-settings" class="w-8 h-8 bg-[#333] rounded-full font-bold hover:bg-[#444] transition">✕</button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+
+          <!-- Nhóm Đồng bộ Google Sheets -->
+          <h3 class="settings-section-title">Đồng bộ đám mây (Google Sheets)</h3>
+
+          <div class="bg-[#13221a] p-3 rounded-xl border border-[#264b36] flex flex-col gap-2.5">
+            <div class="flex flex-col gap-1">
+              <label for="set-sync-url" class="text-xs font-semibold text-emerald-300">URL Web App (Apps Script)</label>
+              <input type="url" id="set-sync-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-[#111111] text-white border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-emerald-400">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="set-sync-token" class="text-xs font-semibold text-emerald-300">Token bảo mật (tùy chọn)</label>
+              <input type="password" id="set-sync-token" placeholder="Để trống nếu không đặt SYNC_TOKEN" class="w-full bg-[#111111] text-white border border-gray-700 rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-emerald-400">
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-white">Tự động đồng bộ khi học/sửa</span>
+              <input type="checkbox" id="set-auto-sync" checked class="w-5 h-5 accent-emerald-500 cursor-pointer">
+            </div>
+            <div id="sync-stats-info" class="text-[11px] text-gray-300 bg-black/30 rounded-lg px-2.5 py-1.5">
+              Chưa có dữ liệu đồng bộ.
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-sync-now" class="settings-action-btn bg-emerald-600 hover:bg-emerald-500 text-white">🔄 Đồng bộ ngay</button>
+              <button id="btn-force-reload-decks" class="settings-action-btn bg-[#25324a] hover:bg-[#314262] text-blue-200">♻️ Tải lại danh sách</button>
+              <button id="btn-test-sync" class="settings-action-btn bg-[#1f2f38] hover:bg-[#2a3f4b] text-sky-200">🔌 Kiểm tra kết nối</button>
+              <button id="btn-force-full-sync" class="settings-action-btn bg-[#2a243d] hover:bg-[#362f4f] text-purple-200">☁️ Đồng bộ toàn bộ</button>
+              <button id="btn-export-backup" class="settings-action-btn bg-[#2c2c2e] hover:bg-[#3a3a3c] text-gray-100">📤 Xuất backup</button>
+              <button id="btn-import-backup" class="settings-action-btn bg-[#2c2c2e] hover:bg-[#3a3a3c] text-gray-100">📥 Nhập backup</button>
+              <input type="file" id="input-import-backup" accept="application/json,.json" class="hidden">
+            </div>
+          </div>
+
+          <!-- Nhóm Học tập -->
+          <h3 class="settings-section-title">Chế độ học &amp; Hiển thị</h3>
+
+          <div class="flex justify-between items-center bg-[#1c2c36] p-3 rounded-xl border border-[#3ca3f0]/60">
+            <span class="font-bold text-sm text-[#3ca3f0]">Số thẻ học mỗi vòng</span>
+            <input type="number" id="set-question-limit" value="20" min="4" max="200" class="w-16 bg-[#111111] text-white border border-gray-600 rounded px-2 py-1 outline-none text-center text-sm">
+          </div>
+
+          <div class="flex justify-between items-center gap-2 bg-[#1c222e] p-3 rounded-xl border border-[#334155]">
+            <span class="font-bold text-sm text-sky-300">Nguồn chọn thẻ</span>
+            <select id="set-quiz-mode" class="bg-[#111111] text-white border border-gray-600 rounded px-2 py-1 outline-none text-xs">
+              <option value="srs">Ưu tiên SRS cần ôn</option>
+              <option value="due">Chỉ từ đến hạn</option>
+              <option value="all">Ngẫu nhiên tất cả</option>
+            </select>
+          </div>
+
+          <div class="flex justify-between items-center bg-[#231f16] p-3 rounded-xl border border-amber-500/40">
+            <div class="pr-2">
+              <div class="font-bold text-sm text-amber-300">Thu nhỏ dòng phụ (2+)</div>
+              <div class="text-[11px] text-gray-400">Hiện sẵn dòng 2+ cỡ nhỏ; ấn giữ để phóng bằng dòng 1</div>
+            </div>
+            <input type="checkbox" id="set-collapse-meaning" checked class="w-5 h-5 accent-amber-500 cursor-pointer shrink-0">
+          </div>
+
+          <div class="flex justify-between items-center bg-[#2c1c36] p-3 rounded-xl border border-[#442c4f]">
+            <span class="font-bold text-sm text-[#d685af]">Tự động qua câu khi đúng</span>
+            <input type="checkbox" id="set-auto-next" class="w-5 h-5 accent-pink-500 cursor-pointer">
+          </div>
+
+          <!-- Nhóm Âm thanh -->
+          <h3 class="settings-section-title">Âm thanh &amp; Giọng đọc</h3>
+
+          <div class="flex justify-between items-center gap-2 bg-[#28102a] p-3 rounded-xl border border-[#9c27b0]/70">
+            <span class="font-bold text-sm text-[#d685af] shrink-0">Giọng đọc</span>
+            <select id="set-voice" class="w-44 max-w-[60%] bg-[#111111] text-white border border-gray-600 rounded px-2 py-1 outline-none text-xs truncate">
+              <option value="auto">🤖 Tự động nhận diện</option>
+            </select>
+          </div>
+
+          <div class="flex justify-between items-center bg-[#101a2a] p-3 rounded-xl border border-gray-700">
+            <span class="font-bold text-sm text-white">Tự đọc câu hỏi</span>
+            <input type="checkbox" id="set-auto-q" checked class="w-5 h-5 accent-blue-500 cursor-pointer">
+          </div>
+
+          <div class="flex flex-col bg-[#131836] p-3 rounded-xl border border-gray-700 gap-2">
+            <div class="flex justify-between items-center text-sm">
+              <span class="font-bold text-white">Delay đọc (giây)</span>
+              <span id="delay-val" class="text-orange-400 font-bold">1.5s</span>
+            </div>
+            <input type="range" id="set-delay" min="0" max="8" step="0.5" value="1.5" class="w-full accent-orange-500">
+          </div>
+
+          <div class="flex justify-between items-center bg-[#2a1010] p-3 rounded-xl border border-gray-700">
+            <span class="font-bold text-sm text-white">Đọc đáp án đúng</span>
+            <input type="checkbox" id="set-auto-ans" class="w-5 h-5 accent-green-500 cursor-pointer">
+          </div>
+
+          <!-- Nhóm Font & Size -->
+          <h3 class="settings-section-title">Chữ (Font &amp; Size)</h3>
+
+          <!-- Hira -->
+          <div class="bg-[#18181b] p-3 rounded-xl border border-gray-700">
+            <div class="text-xs font-bold text-blue-400 mb-2 flex justify-between">
+              <span>Chữ Hiragana/Katakana</span>
+              <span id="fs-hira-val">50px</span>
+            </div>
+            <div class="flex gap-2 mb-2.5">
+              <select id="ff-hira" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+                <option value="sans-serif">Cơ bản</option>
+                <option value="serif">Có chân</option>
+                <option value="'Klee One', cursive">Viết tay</option>
+              </select>
+              <select id="fw-hira" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+                <option value="bold">In đậm (Bold)</option>
+                <option value="normal">Bình thường</option>
+              </select>
+            </div>
+            <input type="range" id="fs-hira" min="19" max="60" value="50" class="w-full accent-blue-500">
+          </div>
+
+          <!-- Kanji -->
+          <div class="bg-[#18181b] p-3 rounded-xl border border-gray-700">
+            <div class="text-xs font-bold text-green-400 mb-2 flex justify-between">
+              <span>Chữ Kanji</span>
+              <span id="fs-kanji-val">33px</span>
+            </div>
+            <div class="flex gap-2 mb-2.5">
+              <select id="ff-kanji" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+                <option value="sans-serif">Cơ bản</option>
+                <option value="serif">Có chân</option>
+                <option value="'Klee One', cursive">Viết tay</option>
+              </select>
+              <select id="fw-kanji" class="w-1/2 bg-[#2c2c2e] text-white text-xs p-2 rounded outline-none border border-gray-600">
+                <option value="normal">Bình thường</option>
+                <option value="bold">In đậm (Bold)</option>
+              </select>
+            </div>
+            <input type="range" id="fs-kanji" min="12" max="45" value="33" class="w-full accent-green-500">
+          </div>
+
+          <!-- Nghĩa (dòng 1 & dòng phụ 2+) -->
+          <div class="bg-[#18181b] p-3 rounded-xl border border-gray-700">
+            <div class="text-xs font-bold text-orange-400 mb-2 flex justify-between">
+              <span>Chữ Nghĩa dòng 1 (Đáp án)</span>
+              <span id="fs-mean-val">19px</span>
+            </div>
+            <select id="ff-mean" class="w-full bg-[#2c2c2e] text-white text-xs p-2 rounded mb-2.5 outline-none border border-gray-600">
+              <option value="sans-serif">Cơ bản (Sans-serif)</option>
+              <option value="serif">Có chân (Serif)</option>
+            </select>
+            <input type="range" id="fs-mean" min="12" max="45" value="19" class="w-full accent-orange-500 mb-3">
+
+            <div class="text-xs font-bold text-amber-300 mb-1.5 flex justify-between pt-2 border-t border-gray-700/80">
+              <span>Cỡ chữ dòng phụ (xuống dòng 2+)</span>
+              <span id="fs-mean-note-val">13px</span>
+            </div>
+            <input type="range" id="fs-mean-note" min="10" max="36" value="13" class="w-full accent-amber-400">
+          </div>
+
+          <button id="btn-reset-typography" type="button" class="settings-action-btn bg-[#27272a] hover:bg-[#3f3f46] text-gray-200 border border-[#3f3f46] w-full">
+            ↺ Đặt lại font chữ mặc định
+          </button>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PROGRESS MODAL (Tiến độ 9 bậc SRS) ================= -->
+    <div id="progress-modal" class="absolute inset-0 bg-[#111111] z-[80] hidden flex-col w-full h-full overflow-hidden">
+      <div class="flex justify-between items-center px-4 py-3 bg-[#18181b] border-b border-[#2c2c2e] shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">Tiến độ từ vựng</h2>
+          <p class="text-[11px] text-gray-400">Thang 9 bậc: Lv0, Lv1–3, Lv5–6, Lv8–10</p>
+        </div>
+        <button id="btn-close-progress" class="w-8 h-8 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] transition">✕</button>
+      </div>
+
+      <!-- Bộ lọc -->
+      <div class="px-3 pt-3 pb-2 bg-[#141417] border-b border-[#26262a] flex flex-col gap-2 shrink-0">
+        <input type="text" id="progress-search" placeholder="🔍 Tìm hira, kanji hoặc nghĩa..." class="w-full bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-3 py-2 text-sm outline-none focus:border-[#3ca3f0]">
+        <div class="flex gap-2 min-w-0">
+          <select id="progress-deck-filter" class="flex-1 min-w-0 bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-1.5 text-xs outline-none truncate">
+            <option value="all">Tất cả bài học</option>
+          </select>
+          <select id="progress-level-filter" class="w-32 shrink-0 bg-[#1c1c1e] text-white border border-[#333] rounded-xl px-2 py-1.5 text-xs outline-none">
+            <option value="all">Mọi cấp độ</option>
+            <option value="due">Đến hạn ôn</option>
+            <option value="0">Lv0 (Mới/Sai)</option>
+            <option value="1">Lv1</option>
+            <option value="2">Lv2</option>
+            <option value="3">Lv3</option>
+            <option value="5">Lv5</option>
+            <option value="6">Lv6</option>
+            <option value="8">Lv8</option>
+            <option value="9">Lv9</option>
+            <option value="10">Lv10 (Thuộc)</option>
+          </select>
+        </div>
+        <div id="progress-summary" class="progress-summary"></div>
+      </div>
+
+      <!-- Danh sách từ -->
+      <div id="progress-list" class="flex-1 overflow-y-auto px-3 py-2 flex flex-col gap-2">
+        <!-- JS render từng từ tại đây -->
+      </div>
+
+      <div class="px-4 py-2.5 bg-[#18181b] border-t border-[#2c2c2e] flex justify-between items-center gap-2 shrink-0">
+        <span id="progress-footer-count" class="text-xs text-gray-400">0 từ</span>
+        <button id="btn-progress-study-filtered" class="px-3.5 py-2 bg-[#14d45e] text-black font-bold rounded-xl text-xs hover:bg-emerald-400 transition">
+          ▶ Ôn nhóm đang lọc
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= EDIT WORD MODAL (Sửa từ trực tiếp) ================= -->
+    <div id="edit-word-modal" class="absolute inset-0 bg-black/80 z-[110] hidden flex-col justify-center items-center p-4">
+      <div class="edit-modal-panel w-full max-w-[420px] bg-[#1c1c1e] rounded-[20px] border border-[#333] shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+
+        <div class="flex justify-between items-center px-4 py-3 border-b border-[#2c2c2e] shrink-0">
+          <div class="min-w-0 pr-2">
+            <h2 class="text-base font-bold text-white">Sửa thẻ từ vựng</h2>
+            <p id="edit-word-meta" class="text-[11px] text-sky-300 truncate mt-0.5"></p>
+          </div>
+          <button id="btn-close-edit" class="w-8 h-8 rounded-full bg-[#2c2c2e] hover:bg-[#3a3a3c] transition shrink-0">✕</button>
+        </div>
+
+        <div class="p-4 flex flex-col gap-3 overflow-y-auto">
+          <div class="flex flex-col gap-1">
+            <label for="edit-word-hira" class="text-xs font-semibold text-blue-300">Hiragana / Katakana (Cách đọc)</label>
+            <input type="text" id="edit-word-hira" class="edit-input" placeholder="vd: むこう">
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="edit-word-kanji" class="text-xs font-semibold text-green-300">Kanji (có thể để trống)</label>
+            <input type="text" id="edit-word-kanji" class="edit-input" placeholder="vd: 向こう">
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="edit-word-meaning" class="text-xs font-semibold text-amber-300">
+              Nghĩa &amp; Chú thích <span class="font-normal text-gray-400">(Xuống dòng để tách chú thích)</span>
+            </label>
+            <textarea id="edit-word-meaning" rows="4" class="edit-input resize-y min-h-[96px]" placeholder="Dòng 1: nghĩa chính ngắn gọn&#10;Dòng 2+: ví dụ, loại từ, lưu ý..."></textarea>
+          </div>
+
+          <!-- Xem trước cách hiển thị dòng 1 & dòng phụ -->
+          <div class="bg-[#111114] border border-[#2d2d34] rounded-xl p-3">
+            <div class="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5 font-bold">Xem trước khi làm trắc nghiệm</div>
+            <div id="edit-word-preview-main" class="text-sm text-white font-medium break-words">(Trống)</div>
+            <div id="edit-word-preview-note" class="hidden text-xs text-gray-400 mt-1.5 pt-1.5 border-t border-dashed border-gray-700 whitespace-pre-line"></div>
+          </div>
+
+          <p class="text-[11px] text-gray-400 leading-relaxed">
+            Bản sửa sẽ áp dụng ngay trên máy, đồng bộ vào tab <code class="text-emerald-300">WORD_EDITS</code> trên Google Sheets và được script Python tự trộn vào file <code class="text-emerald-300">.json</code> gốc ở lần chạy sau.
+          </p>
+        </div>
+
+        <div class="px-4 py-3 bg-[#151518] border-t border-[#2c2c2e] flex items-center justify-between gap-2 shrink-0">
+          <button id="btn-reset-edit-word" class="hidden px-3 py-2 rounded-xl bg-rose-900/50 text-rose-200 border border-rose-700/50 text-xs font-semibold hover:bg-rose-800/60 transition">
+            Khôi phục gốc
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button id="btn-cancel-edit" class="px-4 py-2 rounded-xl bg-[#2c2c2e] text-white text-sm font-semibold hover:bg-[#3a3a3c] transition">Hủy</button>
+            <button id="btn-save-edit" class="px-4 py-2 rounded-xl bg-[#0070ef] text-white text-sm font-bold hover:bg-blue-500 transition">Lưu sửa</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= IMPORT MODAL ================= -->
+    <div id="import-modal" class="absolute inset-0 bg-[#161722] z-[100] hidden flex-col w-full h-full overflow-hidden">
+      <div class="flex justify-between items-center px-4 py-3.5 bg-[#1b1d29] border-b border-[#2a2c41] shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">Nhập dữ liệu</h2>
+          <span class="text-xs font-normal text-gray-400 block">Chép và dán từ Knowt, Quizlet...</span>
+        </div>
+        <button id="btn-close-import" class="w-8 h-8 rounded-full bg-[#2a2c41] flex items-center justify-center hover:bg-[#3f4260] transition">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4 w-full mx-auto">
+
+        <!-- Nút chọn nhanh định dạng -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="import-preset-btn active" data-preset="knowt">Knowt (Tab / Dòng mới)</button>
+          <button type="button" class="import-preset-btn" data-preset="quizlet">Quizlet (++ / **)</button>
+          <button type="button" class="import-preset-btn" data-preset="custom">Tùy chỉnh</button>
+        </div>
+
+        <textarea id="import-textarea" class="import-textarea-custom" placeholder="Từ 1&#9;Định nghĩa 1&#10;Từ 2&#9;Định nghĩa 2&#10;&#10;Hoặc Quizlet: Từ 1++Định nghĩa 1**Từ 2++Định nghĩa 2"></textarea>
+
+        <div id="su_lua_chon" class="grid grid-cols-2 gap-4 text-sm">
+          <div class="flex flex-col gap-2.5">
+            <label class="font-bold text-white text-xs uppercase tracking-wide">Giữa từ và định nghĩa</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="term_def" value="tab" checked> Tab</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="term_def" value="comma"> Phẩy (,)</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="term_def" value="plusplus"> Quizlet (++)</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="term_def" value="custom">
+              <input type="text" id="custom-term-def" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] w-20 text-xs text-white placeholder-gray-500" placeholder="Khác">
+            </label>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <label class="font-bold text-white text-xs uppercase tracking-wide">Giữa các thẻ</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="card_sep" value="newline" checked> Dòng mới</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="card_sep" value="semicolon"> Chấm phẩy (;)</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer"><input type="radio" name="card_sep" value="double_star"> Quizlet (**)</label>
+            <label class="radio-custom flex items-center gap-2 cursor-pointer">
+              <input type="radio" name="card_sep" value="custom">
+              <input type="text" id="custom-card-sep" class="bg-[#2a2c41] border border-transparent rounded px-2 py-1 outline-none focus:border-[#5865f2] w-20 text-xs text-white placeholder-gray-500" placeholder="Khác">
+            </label>
+          </div>
+        </div>
+
+        <div class="preview_zone">
+          <h3 class="font-bold text-sm text-white mb-2">Xem trước <span id="preview-count" class="text-xs font-normal text-gray-400">0 thẻ</span></h3>
+          <div id="import-preview-box" class="import-preview-container">
+            <p class="text-gray-500 text-sm">Không có nội dung để xem trước</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 bg-[#1b1d29] border-t border-[#2a2c41] flex flex-col sm:flex-row gap-2.5 justify-between items-stretch sm:items-center shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <input type="text" id="import-folder" class="bg-[#2a2c41] border border-transparent rounded px-2.5 py-2 outline-none focus:border-[#5865f2] text-white text-xs w-28 shrink-0" placeholder="Thư mục (tùy chọn)">
+          <input type="text" id="import-filename" class="bg-[#2a2c41] border border-transparent rounded px-2.5 py-2 outline-none focus:border-[#5865f2] text-white text-xs flex-1 min-w-0" placeholder="Tên file (vd: bai3)" value="bai_moi">
+          <span class="text-xs text-gray-400 shrink-0">.json</span>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button id="btn-try-import" type="button" class="flex-1 sm:flex-none px-3.5 py-2 bg-emerald-700 text-white rounded-lg text-sm font-semibold hover:bg-emerald-600 transition">Học thử</button>
+          <button id="btn-cancel-import" type="button" class="flex-1 sm:flex-none px-4 py-2 bg-[#2a2c41] text-white rounded-lg text-sm font-semibold hover:bg-[#3f4260] transition">Hủy</button>
+          <button id="btn-save-import" type="button" class="flex-1 sm:flex-none px-4 py-2 bg-[#5865f2] text-white rounded-lg text-sm font-bold hover:bg-[#4752c4] transition">Lưu file</button>
+        </div>
+      </div>
+    </div>
+
+  </div> <!-- KẾT THÚC MOBILE FRAME -->
+
+  <!-- app.js sẽ tự nạp decks_index.js?t=... để tránh kẹt cache điện thoại -->
+  <script src="app.js?v=6"></script>
+</body>
+</html>

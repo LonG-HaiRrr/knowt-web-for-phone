@@ -1,482 +1,747 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Phần 2: code_python_tudongcapnhat_baihoc.py
+Danh sách chức năng chính:
+- normalize_text / normalize_key_text (chuẩn hóa xuống dòng \\n -> \n, Unicode NFC và khóa tìm kiếm)
+- http_get_json / http_post_json (gọi HTTP GET/POST tới Google Apps Script qua thư viện chuẩn)
+- fetch_pending_edits (kéo danh sách WORD_EDITS trạng thái pending từ Google Sheets)
+- apply_word_edits (khớp deck_id/card_key, ghi cập nhật vào data/**/*.json giữ nguyên cấu trúc thẻ gốc)
+- mark_edits_applied (báo applied kèm chốt thời gian updated_at về Code.gs)
+- get_git_timestamps (lấy thời điểm sửa mới nhất từ Git + tệp vừa sửa chưa commit)
+- build_decks_index (quét data/**/*.json, sắp xếp tự nhiên và xuất nguyên tử decks_index.js)
+"""
+
+import argparse
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
-# Đảm bảo in tiếng Việt / tiếng Nhật không lỗi trên terminal Windows
-if hasattr(sys.stdout, "reconfigure"):
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
-        pass
+DEFAULT_SYNC_URL = (
+    "https://script.google.com/macros/s/"
+    "AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmJE/exec"
+)
+SYNC_URL = os.environ.get("KNOWT_SYNC_URL", DEFAULT_SYNC_URL).strip()
+SYNC_TOKEN = os.environ.get("KNOWT_SYNC_TOKEN", "").strip()
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
-OUTPUT_FILE = BASE_DIR / "decks_index.js"
-
-# Phải khớp với app.js và Code.gs (URL đã sửa bỏ ký tự "ơ" thừa ở cuối)
-SYNC_URL = "https://script.google.com/macros/s/AKfycbzpZOWMNyASBKkNQKHRWJOV-sckHMmG75JEFa6IQkxPNP0p5gimG05hHfD8X5w0mXfe/exec"
-SYNC_TOKEN = ""
-
-IGNORED_FILES = {"list.json", "desktop.ini"}
-DEFAULT_GROUP = "Chung"
+REPO_ROOT = Path(__file__).resolve().parent
+DATA_DIR = REPO_ROOT / "data"
+OUTPUT_INDEX_FILE = REPO_ROOT / "decks_index.js"
+SKIP_FILENAMES = {"list.json", "decks_index.json", "index.json"}
+LIST_CONTAINER_KEYS = ("cards", "items", "words", "data", "flashcards")
+ESCAPED_NEWLINE_RE = re.compile(r"\\r\\n|\\r|\\n")
+INDEX_KEY_RE = re.compile(r"^(?:idx|i|row|c)[_:#](\d+)$|^#(\d+)$", re.IGNORECASE)
+NATURAL_SPLIT_RE = re.compile(r"(\d+)")
 
 
-def natural_key(text: str):
-    """Sắp xếp tự nhiên: bai2 đứng trước bai10."""
-    return [
-        int(part) if part.isdigit() else part.lower()
-        for part in re.split(r"(\d+)", text)
-    ]
-
-
-def normalize_text(val) -> str:
-    if val is None:
+def normalize_text(value: Any) -> str:
+    if value is None:
         return ""
-    return str(val).replace("\r\n", "\n").replace("\r", "\n").strip()
+    text = str(value)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = ESCAPED_NEWLINE_RE.sub("\n", text)
+    text = unicodedata.normalize("NFC", text)
+    lines = [line.rstrip() for line in text.split("\n")]
+    return "\n".join(lines).strip()
 
 
-def is_inside_dir(target: Path, root: Path) -> bool:
+def normalize_key_text(value: Any) -> str:
+    text = normalize_text(value).lower()
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def natural_sort_key(value: str) -> List[Any]:
+    parts = NATURAL_SPLIT_RE.split(unicodedata.normalize("NFC", value).lower())
+    return [int(p) if p.isdigit() else p for p in parts]
+
+
+def to_unix_sec(value: Any) -> int:
     try:
-        target.relative_to(root)
-        return True
-    except ValueError:
-        return False
+        num = float(value)
+    except (TypeError, ValueError):
+        return 0
+    if num <= 0:
+        return 0
+    if num >= 1e12:
+        return int(num // 1000)
+    return int(num)
 
 
-def build_json_path(deck_id: str) -> Optional[Path]:
-    """Chuyển deckId (vd: 'nihongo/riki 26-40') thành Path an toàn trong data/."""
-    clean = str(deck_id or "").replace("\\", "/").strip("/")
-    if not clean:
-        return None
-    parts = clean.split("/")
-    if any(p in ("", ".", "..") for p in parts):
-        return None
-    parts[-1] = f"{parts[-1]}.json"  # Giữ nguyên dấu chấm nếu tên file có dấu chấm
-    data_root = DATA_DIR.resolve()
-    candidate = DATA_DIR.joinpath(*parts).resolve()
-    if not is_inside_dir(candidate, data_root):
-        return None
-    return candidate
+def http_get_json(url: str, params: Dict[str, str], timeout: int = 30) -> Dict[str, Any]:
+    clean_params = {k: v for k, v in params.items() if v != ""}
+    full_url = f"{url}?{urllib.parse.urlencode(clean_params)}"
+    req = urllib.request.Request(
+        full_url,
+        method="GET",
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "KnowtSyncPython/2.0",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("Phản hồi GET từ Apps Script không phải JSON object")
+    return data
 
 
-# ================= KÉO & ÁP DỤNG BẢN SỬA TỪ GOOGLE SHEETS =================
-def fetch_pending_edits() -> List[Dict]:
-    params = {"action": "pull_edits", "pending": "1"}
-    if SYNC_TOKEN.strip():
-        params["token"] = SYNC_TOKEN.strip()
-    url = f"{SYNC_URL}?{urllib.parse.urlencode(params)}"
+def http_post_json(url: str, payload: Dict[str, Any], timeout: int = 35) -> Dict[str, Any]:
+    body_dict = dict(payload)
+    if SYNC_TOKEN:
+        body_dict["token"] = SYNC_TOKEN
+    raw_bytes = json.dumps(body_dict, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "KnowtSyncPython/1.0"},
-        method="GET",
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        raw = resp.read().decode("utf-8")
-    data = json.loads(raw)
-    if not data.get("ok"):
-        raise RuntimeError(data.get("error", "Phản hồi lỗi từ Apps Script"))
-    edits = data.get("edits", [])
-    return edits if isinstance(edits, list) else []
-
-
-def mark_edits_applied(items: List[Dict], clear_rows: bool = False) -> int:
-    payload = json.dumps(
-        {
-            "action": "mark_applied",
-            "token": SYNC_TOKEN.strip(),
-            "items": items,
-            "clear": bool(clear_rows),
-        },
-        ensure_ascii=False,
-    ).encode("utf-8")
-
-    req = urllib.request.Request(
-        SYNC_URL,
-        data=payload,
-        headers={
-            "Content-Type": "text/plain;charset=utf-8",
-            "User-Agent": "KnowtSyncPython/1.0",
-        },
+        data=raw_bytes,
         method="POST",
+        headers={
+            "Content-Type": "application/json; charset=utf-8",
+            "Accept": "application/json",
+            "User-Agent": "KnowtSyncPython/2.0",
+        },
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        raw = resp.read().decode("utf-8")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
     data = json.loads(raw)
-    if not data.get("ok"):
-        raise RuntimeError(data.get("error", "Lỗi đánh dấu đã áp dụng trên Apps Script"))
-    return int(data.get("serverTime") or 0)
+    if not isinstance(data, dict):
+        raise ValueError("Phản hồi POST từ Apps Script không phải JSON object")
+    return data
 
 
-def apply_edit_to_card(card: Dict, item: Dict) -> bool:
-    new_hira = normalize_text(item.get("hira_kata"))
-    new_kanji = normalize_text(item.get("kanji"))
-    new_meaning = normalize_text(item.get("meaning"))
+def fetch_pending_edits(sync_url: str) -> List[Dict[str, Any]]:
+    if not sync_url:
+        return []
+    params = {"action": "get_edits", "status": "pending"}
+    if SYNC_TOKEN:
+        params["token"] = SYNC_TOKEN
+    res = http_get_json(sync_url, params)
+    if not res.get("ok"):
+        raise RuntimeError(res.get("error") or "get_edits trả về ok=false")
+    edits = res.get("edits")
+    if not isinstance(edits, list):
+        return []
+    return [item for item in edits if isinstance(item, dict)]
 
-    cur_hira = normalize_text(
-        card.get("hira_kata", card.get("front", card.get("term", card.get("question", ""))))
+
+def mark_edits_applied(sync_url: str, applied_items: List[Dict[str, Any]]) -> int:
+    if not sync_url or not applied_items:
+        return 0
+    payload = {"action": "mark_applied", "items": applied_items}
+    res = http_post_json(sync_url, payload)
+    if not res.get("ok"):
+        raise RuntimeError(res.get("error") or "mark_applied trả về ok=false")
+    return int(res.get("appliedCount", 0))
+
+
+def collect_deck_files(data_dir: Path) -> List[Path]:
+    if not data_dir.exists():
+        return []
+    files: List[Path] = []
+    for path in data_dir.rglob("*.json"):
+        if not path.is_file():
+            continue
+        rel_parts = path.relative_to(data_dir).parts
+        if any(part.startswith(".") or part.startswith("_") for part in rel_parts):
+            continue
+        if path.name.lower() in SKIP_FILENAMES:
+            continue
+        files.append(path)
+    files.sort(key=lambda p: natural_sort_key(p.relative_to(data_dir).as_posix()))
+    return files
+
+
+def build_deck_lookup(deck_files: List[Path], data_dir: Path) -> Dict[str, Path]:
+    lookup: Dict[str, Path] = {}
+    stem_counts: Dict[str, int] = {}
+
+    for path in deck_files:
+        stem_lower = path.stem.lower()
+        stem_counts[stem_lower] = stem_counts.get(stem_lower, 0) + 1
+
+    for path in deck_files:
+        rel_posix = path.relative_to(data_dir).as_posix()
+        rel_no_ext = rel_posix[:-5] if rel_posix.lower().endswith(".json") else rel_posix
+        data_posix = f"data/{rel_posix}"
+        data_no_ext = f"data/{rel_no_ext}"
+
+        for variant in (rel_posix, rel_no_ext, data_posix, data_no_ext):
+            lookup[variant] = path
+            lookup[variant.lower()] = path
+
+        stem_lower = path.stem.lower()
+        if stem_counts.get(stem_lower, 0) == 1:
+            lookup[path.stem] = path
+            lookup[stem_lower] = path
+
+    return lookup
+
+
+def read_deck_json(file_path: Path) -> Tuple[Any, Optional[List[Any]], str, Optional[str]]:
+    raw_text = file_path.read_text(encoding="utf-8-sig")
+    raw_data = json.loads(raw_text)
+    if isinstance(raw_data, list):
+        return raw_data, raw_data, "list", None
+    if isinstance(raw_data, dict):
+        for key in LIST_CONTAINER_KEYS:
+            if isinstance(raw_data.get(key), list):
+                return raw_data, raw_data[key], "dict", key
+    return raw_data, None, "unknown", None
+
+
+def write_text_atomic(target_path: Path, content: str) -> None:
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{target_path.name}.",
+        suffix=".tmp",
+        dir=str(target_path.parent),
     )
-    cur_kanji = normalize_text(card.get("kanji", ""))
-    cur_meaning = normalize_text(
-        card.get("meaning", card.get("back", card.get("definition", card.get("answer", ""))))
-    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(content)
+        os.replace(tmp_name, target_path)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.remove(tmp_name)
+        raise
 
-    if cur_hira == new_hira and cur_kanji == new_kanji and cur_meaning == new_meaning:
+
+def detect_card_schema(card: Any) -> str:
+    if isinstance(card, list):
+        return "pair_list"
+    if not isinstance(card, dict):
+        return "unknown"
+    if "hira_kata" in card:
+        return "hira_kata_kanji"
+    if "front" in card or "back" in card:
+        return "front_back"
+    if "term" in card or "definition" in card:
+        return "term_def"
+    if "word" in card or "meaning" in card:
+        return "word_meaning"
+    if "question" in card or "answer" in card:
+        return "question_answer"
+    if "q" in card or "a" in card:
+        return "q_a"
+    return "unknown"
+
+
+def extract_card_raw_front_back(card: Any, schema: str) -> Tuple[str, str]:
+    if schema == "pair_list":
+        front = "" if len(card) < 1 or card[0] is None else str(card[0])
+        back = "" if len(card) < 2 or card[1] is None else str(card[1])
+        return front, back
+    if not isinstance(card, dict):
+        return "", ""
+    if schema == "hira_kata_kanji":
+        hira = "" if card.get("hira_kata") is None else str(card.get("hira_kata"))
+        kanji = "" if card.get("kanji") is None else str(card.get("kanji"))
+        front = f"{hira}\n{kanji}" if kanji.strip() else hira
+        back_val = card.get("meaning")
+        if back_val is None:
+            back_val = card.get("definition", card.get("back", ""))
+        return front, "" if back_val is None else str(back_val)
+    if schema == "front_back":
+        return str(card.get("front") or ""), str(card.get("back") or "")
+    if schema == "term_def":
+        return str(card.get("term") or ""), str(card.get("definition") or "")
+    if schema == "word_meaning":
+        return str(card.get("word") or ""), str(card.get("meaning") or "")
+    if schema == "question_answer":
+        return str(card.get("question") or ""), str(card.get("answer") or "")
+    if schema == "q_a":
+        return str(card.get("q") or ""), str(card.get("a") or "")
+    return "", ""
+
+
+def apply_front_back_to_card(
+    card: Any,
+    new_front: str,
+    new_back: str,
+    schema: str,
+) -> bool:
+    raw_front, raw_back = extract_card_raw_front_back(card, schema)
+    norm_cur_front = normalize_text(raw_front)
+    norm_cur_back = normalize_text(raw_back)
+    raw_needs_write = (raw_front != new_front) or (raw_back != new_back)
+    value_changed = (norm_cur_front != new_front) or (norm_cur_back != new_back)
+
+    if not raw_needs_write and not value_changed:
         return False
 
-    card["hira_kata"] = new_hira
-    card["kanji"] = new_kanji
-    card["meaning"] = new_meaning
+    if schema == "pair_list":
+        while len(card) < 2:
+            card.append("")
+        card[0] = new_front
+        card[1] = new_back
+        return True
 
-    # Cập nhật luôn khóa cũ nếu file JSON gốc dùng định dạng khác
-    for key in ("front", "term", "question"):
-        if key in card:
-            card[key] = new_hira
-    for key in ("back", "definition", "answer"):
-        if key in card:
-            card[key] = new_meaning
-    return True
+    if not isinstance(card, dict):
+        return False
 
-
-def apply_pending_edits(clear_rows: bool = False) -> int:
-    """Kéo từ sửa đang chờ trên WORD_EDITS và ghi vào data/**/*.json. Trả về serverTime (ms)."""
-    if not SYNC_URL or "script.google.com" not in SYNC_URL:
-        print("[BỎ QUA] Chưa cấu hình SYNC_URL hợp lệ.")
-        return 0
-
-    try:
-        edits = fetch_pending_edits()
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
-        print(f"[CẢNH BÁO] Không kéo được bản sửa từ Google Sheets: {exc}")
-        return 0
-
-    if not edits:
-        print("[WORD_EDITS] Không có từ sửa nào đang chờ.")
-        return 0
-
-    by_deck: Dict[str, List[Dict]] = {}
-    for item in edits:
-        if not isinstance(item, dict):
-            continue
-        deck_id = str(item.get("deckId") or "").strip()
-        if deck_id:
-            by_deck.setdefault(deck_id, []).append(item)
-
-    applied_items: List[Dict] = []
-    skipped_count = 0
-
-    for deck_id, items in by_deck.items():
-        json_path = build_json_path(deck_id)
-        if json_path is None or not json_path.exists():
-            print(f"[BỎ QUA] Không tìm thấy file: data/{deck_id}.json ({len(items)} mục)")
-            skipped_count += len(items)
-            continue
-
-        try:
-            with json_path.open("r", encoding="utf-8-sig") as f:
-                raw_data = json.load(f)
-        except Exception as exc:
-            print(f"[LỖI] Không đọc được '{json_path.relative_to(BASE_DIR)}': {exc}")
-            skipped_count += len(items)
-            continue
-
-        if isinstance(raw_data, list):
-            cards = raw_data
-        elif isinstance(raw_data, dict) and isinstance(raw_data.get("cards"), list):
-            cards = raw_data["cards"]
+    if schema == "hira_kata_kanji":
+        if "\n" in new_front:
+            hira_part, kanji_part = new_front.split("\n", 1)
+            card["hira_kata"] = hira_part.strip()
+            card["kanji"] = kanji_part.strip()
         else:
-            print(f"[BỎ QUA] Định dạng JSON không hỗ trợ: {json_path.relative_to(BASE_DIR)}")
-            skipped_count += len(items)
+            card["hira_kata"] = new_front
+            if "kanji" in card:
+                card["kanji"] = ""
+        if "meaning" in card:
+            card["meaning"] = new_back
+        elif "definition" in card:
+            card["definition"] = new_back
+        elif "back" in card:
+            card["back"] = new_back
+        else:
+            card["meaning"] = new_back
+        return True
+
+    field_map = {
+        "front_back": ("front", "back"),
+        "term_def": ("term", "definition"),
+        "word_meaning": ("word", "meaning"),
+        "question_answer": ("question", "answer"),
+        "q_a": ("q", "a"),
+    }
+    if schema in field_map:
+        f_key, b_key = field_map[schema]
+        card[f_key] = new_front
+        card[b_key] = new_back
+        return True
+
+    return False
+
+
+def find_card_index(cards: List[Any], card_key: str) -> Optional[int]:
+    key_str = str(card_key or "").strip()
+    if not key_str:
+        return None
+    norm_target = normalize_key_text(key_str)
+
+    # 1. Khớp theo id / key / card_key tường minh
+    for idx, card in enumerate(cards):
+        if isinstance(card, dict):
+            for id_field in ("id", "key", "card_key"):
+                val = card.get(id_field)
+                if val is not None and str(val).strip() == key_str:
+                    return idx
+
+    # 2. Khớp theo tiền tố chỉ số (idx:0, i:0, row:0, c_0, #0)
+    m = INDEX_KEY_RE.match(key_str)
+    if m:
+        parsed_idx = int(m.group(1) or m.group(2))
+        if 0 <= parsed_idx < len(cards):
+            return parsed_idx
+
+    # 3. Khớp theo nội dung mặt trước (full front hoặc riêng hira_kata)
+    for idx, card in enumerate(cards):
+        schema = detect_card_schema(card)
+        raw_front, _ = extract_card_raw_front_back(card, schema)
+        if normalize_key_text(raw_front) == norm_target:
+            return idx
+        if schema == "hira_kata_kanji" and isinstance(card, dict):
+            hira = normalize_key_text(card.get("hira_kata"))
+            kanji = normalize_key_text(card.get("kanji"))
+            if hira and hira == norm_target:
+                return idx
+            if hira and kanji and f"{hira} {kanji}" == norm_target:
+                return idx
+            if hira and kanji and f"{hira} ({kanji})" == norm_target:
+                return idx
+
+    # 4. Khớp theo cặp ghép front||back hoặc front::back
+    if "||" in key_str or "::" in key_str:
+        sep = "||" if "||" in key_str else "::"
+        f_part, b_part = key_str.split(sep, 1)
+        f_norm = normalize_key_text(f_part)
+        b_norm = normalize_key_text(b_part)
+        for idx, card in enumerate(cards):
+            schema = detect_card_schema(card)
+            raw_front, raw_back = extract_card_raw_front_back(card, schema)
+            if normalize_key_text(raw_front) == f_norm and normalize_key_text(raw_back) == b_norm:
+                return idx
+
+    # 5. Khớp chỉ số thuần số (chỉ dùng khi không khớp id/từ vựng ở trên)
+    if key_str.isdigit():
+        parsed_idx = int(key_str)
+        if 0 <= parsed_idx < len(cards):
+            return parsed_idx
+
+    return None
+
+
+def resolve_deck_path(deck_id: str, lookup: Dict[str, Path]) -> Optional[Path]:
+    cleaned = str(deck_id or "").strip().replace("\\", "/")
+    if not cleaned:
+        return None
+    if cleaned in lookup:
+        return lookup[cleaned]
+    cleaned_lower = cleaned.lower()
+    if cleaned_lower in lookup:
+        return lookup[cleaned_lower]
+    no_leading = cleaned_lower.lstrip("./")
+    if no_leading in lookup:
+        return lookup[no_leading]
+    return None
+
+
+def apply_word_edits(
+    edits: List[Dict[str, Any]],
+    deck_files: List[Path],
+    data_dir: Path,
+    dry_run: bool = False,
+) -> Tuple[List[Dict[str, Any]], Set[Path], int, int]:
+    if not edits:
+        return [], set(), 0, 0
+
+    lookup = build_deck_lookup(deck_files, data_dir)
+    edits_by_file: Dict[Path, List[Dict[str, Any]]] = {}
+    skipped = 0
+
+    for edit in edits:
+        deck_id = str(edit.get("deck_id") or "").strip()
+        card_key = str(edit.get("card_key") or "").strip()
+        if not deck_id or not card_key:
+            skipped += 1
+            continue
+        target = resolve_deck_path(deck_id, lookup)
+        if target is None:
+            print(f"[Cảnh báo] Không tìm thấy deck_id='{deck_id}' cho card_key='{card_key}'")
+            skipped += 1
+            continue
+        edits_by_file.setdefault(target, []).append(edit)
+
+    applied_items: List[Dict[str, Any]] = []
+    touched_files: Set[Path] = set()
+    updated_cards = 0
+
+    for file_path, file_edits in edits_by_file.items():
+        try:
+            raw_data, cards, container_type, _ = read_deck_json(file_path)
+        except Exception as exc:
+            print(f"[Lỗi đọc JSON] {file_path}: {exc}")
+            skipped += len(file_edits)
+            continue
+
+        if cards is None or container_type == "unknown":
+            print(f"[Cảnh báo] Cấu trúc JSON không hỗ trợ sửa tự động: {file_path}")
+            skipped += len(file_edits)
             continue
 
         file_changed = False
-        file_applied_count = 0
+        file_edits.sort(key=lambda e: to_unix_sec(e.get("updated_at")))
 
-        for item in items:
-            target_key = str(item.get("cardKey", "")).strip()
-            uid = str(item.get("uid") or f"{deck_id}::{target_key}").strip()
-            updated_at = int(item.get("updatedAt") or 0)
-            matched = False
+        for edit in file_edits:
+            deck_id = str(edit.get("deck_id") or "").strip()
+            card_key = str(edit.get("card_key") or "").strip()
+            updated_at = to_unix_sec(edit.get("updated_at"))
+            new_front = normalize_text(edit.get("front", ""))
+            new_back = normalize_text(edit.get("back", ""))
 
-            for idx, card in enumerate(cards):
-                if not isinstance(card, dict):
-                    continue
-                raw_id = card.get("id")
-                card_key = str(idx + 1) if (raw_id is None or str(raw_id) == "") else str(raw_id)
-                if card_key == target_key:
-                    matched = True
-                    if apply_edit_to_card(card, item):
-                        file_changed = True
-                    applied_items.append({"uid": uid, "updatedAt": updated_at})
-                    file_applied_count += 1
-                    break
+            idx = find_card_index(cards, card_key)
+            if idx is None:
+                print(
+                    f"[Cảnh báo] Không tìm thấy thẻ '{card_key}' trong {file_path.name}"
+                )
+                skipped += 1
+                continue
 
-            if not matched:
-                print(f"[BỎ QUA] Không tìm thấy thẻ key='{target_key}' trong data/{deck_id}.json")
-                skipped_count += 1
+            card = cards[idx]
+            schema = detect_card_schema(card)
+            if schema == "unknown":
+                print(f"[Cảnh báo] Không nhận diện được cấu trúc thẻ '{card_key}'")
+                skipped += 1
+                continue
+
+            changed = apply_front_back_to_card(card, new_front, new_back, schema)
+            if changed:
+                file_changed = True
+                updated_cards += 1
+                print(
+                    f"[Sửa] {file_path.relative_to(data_dir).as_posix()} | {card_key}"
+                )
+            else:
+                print(
+                    f"[Đã khớp sẵn] {file_path.relative_to(data_dir).as_posix()} | {card_key}"
+                )
+
+            applied_items.append(
+                {
+                    "deck_id": deck_id,
+                    "card_key": card_key,
+                    "updated_at": updated_at,
+                }
+            )
 
         if file_changed:
-            with json_path.open("w", encoding="utf-8") as f:
-                json.dump(raw_data, f, ensure_ascii=False, indent=2)
-                f.write("\n")
-            print(f"[ĐÃ GHI] {json_path.relative_to(BASE_DIR)} ({file_applied_count} mục)")
-        elif file_applied_count > 0:
-            print(f"[ĐÃ KHỚP] {json_path.relative_to(BASE_DIR)} ({file_applied_count} mục đã giống sẵn)")
+            touched_files.add(file_path)
+            if not dry_run:
+                serialized = json.dumps(raw_data, ensure_ascii=False, indent=2) + "\n"
+                write_text_atomic(file_path, serialized)
 
-    server_time_ms = 0
-    if applied_items:
-        try:
-            server_time_ms = mark_edits_applied(applied_items, clear_rows=clear_rows)
-            mode_txt = "đã xóa khỏi WORD_EDITS" if clear_rows else "đã đánh dấu applied_at"
-            print(f"[WORD_EDITS] Hoàn tất {len(applied_items)} mục ({mode_txt}).")
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, RuntimeError) as exc:
-            print(f"[CẢNH BÁO] Đã ghi file JSON nhưng chưa báo lên Sheets được: {exc}")
-
-    if skipped_count > 0:
-        print(f"[LƯU Ý] Có {skipped_count} mục chưa khớp file/thẻ (vẫn giữ nguyên trên WORD_EDITS).")
-
-    return server_time_ms
+    return applied_items, touched_files, updated_cards, skipped
 
 
-# ================= QUÉT THƯ MỤC & SINH decks_index.js =================
-def is_git_repo() -> bool:
+def get_git_timestamps(
+    repo_root: Path,
+    data_dir: Path,
+    touched_files: Set[Path],
+) -> Dict[str, int]:
+    timestamps: Dict[str, int] = {}
+    dirty_paths: Set[str] = set()
+    rel_data = data_dir.relative_to(repo_root).as_posix()
+
     try:
-        result = subprocess.run(
-            ["git", "rev-parse", "--is-inside-work-tree"],
-            cwd=BASE_DIR,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=5,
-        )
-        return result.returncode == 0 and result.stdout.strip() == "true"
-    except Exception:
-        return False
-
-
-def get_git_timestamps(rel_repo_path: str) -> Tuple[Optional[int], Optional[int]]:
-    """Lấy (birthtime_ms, mtime_ms) từ git history nếu có."""
-    try:
-        mtime_proc = subprocess.run(
-            ["git", "-c", "core.quotepath=false", "log", "-1", "--format=%ct", "--", rel_repo_path],
-            cwd=BASE_DIR,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=10,
-        )
-        mtime_raw = mtime_proc.stdout.strip()
-        mtime_ms = int(mtime_raw) * 1000 if mtime_raw.isdigit() else None
-
-        birth_proc = subprocess.run(
+        log_proc = subprocess.run(
             [
                 "git",
                 "-c",
                 "core.quotepath=false",
                 "log",
-                "--diff-filter=A",
-                "--follow",
-                "--format=%ct",
-                "-1",
+                "--format=__TS__%ct",
+                "--name-only",
                 "--",
-                rel_repo_path,
+                rel_data,
             ],
-            cwd=BASE_DIR,
+            cwd=str(repo_root),
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=10,
+            errors="replace",
+            check=False,
         )
-        birth_raw = birth_proc.stdout.strip()
-        birth_ms = int(birth_raw) * 1000 if birth_raw.isdigit() else None
+        if log_proc.returncode == 0:
+            current_ts = 0
+            for raw_line in log_proc.stdout.splitlines():
+                line = raw_line.strip()
+                if not line:
+                    continue
+                if line.startswith("__TS__"):
+                    try:
+                        current_ts = int(line[6:])
+                    except ValueError:
+                        current_ts = 0
+                elif current_ts > 0 and line.endswith(".json"):
+                    posix = line.replace("\\", "/")
+                    if posix not in timestamps:
+                        timestamps[posix] = current_ts
 
-        return birth_ms, mtime_ms
-    except Exception:
-        return None, None
-
-
-def get_card_count(file_path: Path) -> Tuple[int, bool]:
-    """Đọc file JSON và trả về (so_the, co_loi)."""
-    try:
-        with file_path.open("r", encoding="utf-8-sig") as f:
-            data = json.load(f)
-        if isinstance(data, list):
-            return len(data), False
-        if isinstance(data, dict) and isinstance(data.get("cards"), list):
-            return len(data["cards"]), False
-        return 0, False
-    except Exception as exc:
-        print(f"[CẢNH BÁO] Lỗi đọc JSON '{file_path.relative_to(BASE_DIR)}': {exc}")
-        return 0, True
-
-
-def get_data_snapshot() -> Tuple:
-    """Chụp trạng thái (đường dẫn, size, mtime_ns) để --watch chỉ quét lại khi có đổi."""
-    entries = []
-    if not DATA_DIR.exists():
-        return ()
-    for root, dirs, files in os.walk(DATA_DIR):
-        dirs[:] = sorted(
-            [d for d in dirs if not d.startswith((".", "_"))],
-            key=natural_key,
+        status_proc = subprocess.run(
+            [
+                "git",
+                "-c",
+                "core.quotepath=false",
+                "status",
+                "--porcelain",
+                "--",
+                rel_data,
+            ],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
         )
-        root_path = Path(root)
-        for filename in sorted(files, key=natural_key):
-            if filename.startswith((".", "_")):
-                continue
-            if filename.lower() in IGNORED_FILES:
-                continue
-            if not filename.lower().endswith(".json"):
-                continue
-            fp = root_path / filename
-            try:
-                st = fp.stat()
-                entries.append((fp.relative_to(DATA_DIR).as_posix(), st.st_size, st.st_mtime_ns))
-            except OSError:
-                continue
-    return tuple(entries)
+        if status_proc.returncode == 0:
+            for raw_line in status_proc.stdout.splitlines():
+                if len(raw_line) < 4:
+                    continue
+                path_part = raw_line[3:].strip()
+                if " -> " in path_part:
+                    path_part = path_part.split(" -> ", 1)[1].strip()
+                path_part = path_part.strip('"').replace("\\", "/")
+                if path_part.endswith(".json"):
+                    dirty_paths.add(path_part)
+    except FileNotFoundError:
+        pass
+
+    touched_rel = {p.relative_to(repo_root).as_posix() for p in touched_files}
+    dirty_paths.update(touched_rel)
+
+    now_sec = int(time.time())
+    for json_file in collect_deck_files(data_dir):
+        repo_rel = json_file.relative_to(repo_root).as_posix()
+        git_ts = timestamps.get(repo_rel, 0)
+        file_mtime = int(json_file.stat().st_mtime)
+        if repo_rel in dirty_paths:
+            timestamps[repo_rel] = max(git_ts, file_mtime, now_sec if repo_rel in touched_rel else 0)
+        elif git_ts <= 0:
+            timestamps[repo_rel] = file_mtime
+
+    return timestamps
 
 
-def scan_decks(min_generated_at: int = 0):
-    if not DATA_DIR.exists():
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        print(f"Đã tạo thư mục mới: {DATA_DIR}")
+def clean_deck_title(file_path: Path, raw_data: Any) -> str:
+    if isinstance(raw_data, dict):
+        for field in ("title", "name", "deckName", "label"):
+            val = raw_data.get(field)
+            if isinstance(val, str) and val.strip():
+                return normalize_text(val)
+    return normalize_text(file_path.stem.replace("_", " "))
 
-    use_git = is_git_repo()
-    decks = []
-    groups_map = {}
 
-    for root, dirs, files in os.walk(DATA_DIR):
-        dirs[:] = sorted(
-            [d for d in dirs if not d.startswith((".", "_"))],
-            key=natural_key,
-        )
-        root_path = Path(root)
+def build_decks_index(
+    repo_root: Path,
+    data_dir: Path,
+    output_file: Path,
+    touched_files: Set[Path],
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    deck_files = collect_deck_files(data_dir)
+    ts_map = get_git_timestamps(repo_root, data_dir, touched_files)
+    decks_meta: List[Dict[str, Any]] = []
 
-        for filename in sorted(files, key=natural_key):
-            if filename.startswith((".", "_")):
-                continue
-            if filename.lower() in IGNORED_FILES:
-                continue
-            if not filename.lower().endswith(".json"):
-                continue
+    for json_file in deck_files:
+        try:
+            raw_bytes = json_file.read_bytes()
+            raw_data, cards, _, _ = read_deck_json(json_file)
+        except Exception as exc:
+            print(f"[Bỏ qua file lỗi JSON] {json_file}: {exc}")
+            continue
 
-            file_path = root_path / filename
-            rel_to_data = file_path.relative_to(DATA_DIR).as_posix()
-            rel_to_repo = file_path.relative_to(BASE_DIR).as_posix()
+        rel_in_data = json_file.relative_to(data_dir).as_posix()
+        rel_in_repo = json_file.relative_to(repo_root).as_posix()
+        deck_id = rel_in_data[:-5] if rel_in_data.lower().endswith(".json") else rel_in_data
+        folder = json_file.parent.relative_to(data_dir).as_posix()
+        if folder == ".":
+            folder = ""
 
-            parent_rel = file_path.parent.relative_to(DATA_DIR)
-            if str(parent_rel) == ".":
-                group_path = ""
-                group_name = DEFAULT_GROUP
-            else:
-                group_path = parent_rel.as_posix()
-                group_name = " / ".join(parent_rel.parts)
+        updated_at = ts_map.get(rel_in_repo, int(json_file.stat().st_mtime))
+        short_hash = hashlib.sha1(raw_bytes).hexdigest()[:8]
+        title = clean_deck_title(json_file, raw_data)
+        card_count = len(cards) if isinstance(cards, list) else 0
 
-            deck_id = rel_to_data[:-5]  # bỏ ".json"
-            display_name = file_path.stem
-            card_count, has_error = get_card_count(file_path)
-
-            stat = file_path.stat()
-            fs_mtime_ms = int(stat.st_mtime * 1000)
-            fs_birth_ms = int(getattr(stat, "st_birthtime", stat.st_ctime) * 1000)
-
-            birth_ms, mtime_ms = (None, None)
-            if use_git:
-                birth_ms, mtime_ms = get_git_timestamps(rel_to_repo)
-
-            final_mtime = mtime_ms if mtime_ms is not None else fs_mtime_ms
-            final_birth = birth_ms if birth_ms is not None else (
-                mtime_ms if mtime_ms is not None else fs_birth_ms
-            )
-
-            deck_obj = {
+        decks_meta.append(
+            {
                 "id": deck_id,
-                "name": display_name,
-                "group": group_name,
-                "groupPath": group_path,
-                "file": f"data/{rel_to_data}",
+                "name": title,
+                "title": title,
+                "folder": folder,
+                "path": rel_in_repo,
+                "relPath": rel_in_data,
+                "file": rel_in_data,
                 "count": card_count,
-                "birthtime": final_birth,
-                "mtime": final_mtime,
+                "updatedAt": updated_at,
+                "hash": short_hash,
+                "version": f"{updated_at}-{short_hash}",
             }
-            if has_error:
-                deck_obj["error"] = True
+        )
 
-            decks.append(deck_obj)
-
-            if group_path not in groups_map:
-                groups_map[group_path] = {
-                    "name": group_name,
-                    "path": group_path,
-                    "deckCount": 0,
-                    "cardCount": 0,
-                }
-            groups_map[group_path]["deckCount"] += 1
-            groups_map[group_path]["cardCount"] += card_count
-
-    decks.sort(key=lambda d: (d["mtime"], natural_key(d["name"])), reverse=True)
-
-    groups = sorted(
-        groups_map.values(),
-        key=lambda g: (0 if g["path"] == "" else 1, natural_key(g["name"])),
+    decks_meta.sort(
+        key=lambda d: (
+            natural_sort_key(d["folder"]),
+            natural_sort_key(d["name"]),
+            natural_sort_key(d["id"]),
+        )
     )
 
-    generated_at = max(int(time.time() * 1000), int(min_generated_at or 0))
-    payload = {
+    generated_at = int(time.time())
+    iso_time = datetime.fromtimestamp(generated_at, tz=timezone.utc).strftime(
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
+    payload: Dict[str, Any] = {
         "generatedAt": generated_at,
-        "totalGroups": len(groups),
-        "totalDecks": len(decks),
-        "totalCards": sum(d["count"] for d in decks),
-        "groups": groups,
-        "decks": decks,
+        "generatedAtIso": iso_time,
+        "syncUrl": SYNC_URL,
+        "totalDecks": len(decks_meta),
+        "decks": decks_meta,
     }
 
     js_content = (
-        "// File được tự động sinh bởi code_python_tudongcapnhat_baihoc.py - KHÔNG SỬA TAY\n"
+        "// File tự động sinh bởi code_python_tudongcapnhat_baihoc.py\n"
         f"window.DECK_INDEX = {json.dumps(payload, ensure_ascii=False, indent=2)};\n"
+        "window.DECKS_INDEX = window.DECK_INDEX;\n"
     )
-    OUTPUT_FILE.write_text(js_content, encoding="utf-8")
+    if not dry_run:
+        write_text_atomic(output_file, js_content)
+    return payload
 
-    now_str = time.strftime("%H:%M:%S")
-    print(
-        f"[{now_str}] Đã cập nhật decks_index.js: "
-        f"{payload['totalGroups']} nhóm | {payload['totalDecks']} bài | {payload['totalCards']} thẻ"
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Kéo WORD_EDITS từ Google Sheets và tạo lại decks_index.js"
     )
+    parser.add_argument(
+        "--no-sync",
+        action="store_true",
+        help="Bỏ qua bước kéo WORD_EDITS, chỉ tạo lại decks_index.js",
+    )
+    parser.add_argument(
+        "--no-mark",
+        action="store_true",
+        help="Áp dụng sửa vào JSON cục bộ nhưng không gọi mark_applied",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Chạy thử, không ghi file JSON/JS và không gọi mark_applied",
+    )
+    return parser.parse_args()
 
 
-def main():
-    args = set(sys.argv[1:])
-    skip_sync = "--no-sync" in args
-    clear_applied = "--clear-applied" in args
-    watch_mode = "--watch" in args
+def main() -> int:
+    args = parse_args()
+    if not DATA_DIR.exists():
+        print(f"[Lỗi] Không tìm thấy thư mục dữ liệu: {DATA_DIR}")
+        return 1
 
-    server_time_ms = 0
-    if not skip_sync:
-        server_time_ms = apply_pending_edits(clear_rows=clear_applied)
+    deck_files = collect_deck_files(DATA_DIR)
+    touched_files: Set[Path] = set()
 
-    scan_decks(min_generated_at=server_time_ms)
-
-    if watch_mode:
-        last_snap = get_data_snapshot()
-        print("Đang theo dõi thư mục data/ mỗi 5 giây (Ctrl+C để dừng)...")
+    if not args.no_sync and SYNC_URL:
         try:
-            while True:
-                time.sleep(5)
-                cur_snap = get_data_snapshot()
-                if cur_snap != last_snap:
-                    last_snap = cur_snap
-                    scan_decks()
-        except KeyboardInterrupt:
-            print("\nĐã dừng theo dõi.")
+            print("1) Đang kéo WORD_EDITS chờ xử lý từ Google Sheets...")
+            pending = fetch_pending_edits(SYNC_URL)
+            print(f"   Tìm thấy {len(pending)} bản sửa pending.")
+            if pending:
+                applied_items, touched_files, updated_cards, skipped = apply_word_edits(
+                    pending,
+                    deck_files,
+                    DATA_DIR,
+                    dry_run=args.dry_run,
+                )
+                print(
+                    f"   Kết quả: cập nhật {updated_cards} thẻ, "
+                    f"chốt applied {len(applied_items)}, bỏ qua {skipped}."
+                )
+                if applied_items and not args.no_mark and not args.dry_run:
+                    marked = mark_edits_applied(SYNC_URL, applied_items)
+                    print(f"   Đã đánh dấu applied trên Google Sheets: {marked} dòng.")
+        except (urllib.error.URLError, TimeoutError, RuntimeError, ValueError) as exc:
+            print(f"[Cảnh báo đồng bộ] Bỏ qua bước WORD_EDITS và vẫn tạo chỉ mục: {exc}")
+    else:
+        print("1) Bỏ qua bước đồng bộ WORD_EDITS (--no-sync hoặc thiếu SYNC_URL).")
+
+    print("2) Đang tạo lại decks_index.js...")
+    payload = build_decks_index(
+        REPO_ROOT,
+        DATA_DIR,
+        OUTPUT_INDEX_FILE,
+        touched_files,
+        dry_run=args.dry_run,
+    )
+    tag = " (dry-run, chưa ghi file)" if args.dry_run else ""
+    print(
+        f"   Hoàn tất{tag}: {payload['totalDecks']} bài học, "
+        f"generatedAt={payload['generatedAt']}."
+    )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
