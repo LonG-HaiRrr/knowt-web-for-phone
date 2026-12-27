@@ -1078,6 +1078,7 @@ function applyWordEditToCard(deckId, cardKey) {
   }
 }
 
+
 async function loadDeckCards(deckId, { forceRefresh = false } = {}) {
   const meta = getDeckMeta(deckId);
   if (!meta) return [];
@@ -1086,13 +1087,19 @@ async function loadDeckCards(deckId, { forceRefresh = false } = {}) {
     return deckCardsCache[deckId].cards;
   }
 
-  const sep = meta.file.includes('?') ? '&' : '?';
-  const versionStamp = deckIndex.generatedAt || Date.now();
-  const url = `${encodeDeckUrl(meta.file)}${sep}v=${versionStamp}&t=${forceRefresh ? Date.now() : versionStamp}`;
+  let filePath = String(meta.path || meta.file || '').replace(/^\/+/, '');
+  if (filePath && !filePath.startsWith('data/')) {
+    filePath = `data/${filePath}`;
+  }
+
+  const sep = filePath.includes('?') ? '&' : '?';
+  const versionStamp = meta.version || deckIndex.generatedAt || Date.now();
+  const stamp = forceRefresh ? Date.now() : versionStamp;
+  const url = `${encodeDeckUrl(filePath)}${sep}v=${encodeURIComponent(versionStamp)}&t=${encodeURIComponent(stamp)}`;
 
   const resp = await fetch(url, { cache: 'no-store' });
   if (!resp.ok) {
-    throw new Error(`HTTP ${resp.status} khi tải ${meta.file}`);
+    throw new Error(`HTTP ${resp.status} khi tải ${filePath}`);
   }
   const rawJson = await resp.json();
   const rawCards = Array.isArray(rawJson)
@@ -1113,6 +1120,9 @@ async function loadDeckCards(deckId, { forceRefresh = false } = {}) {
 
   return cards;
 }
+
+
+
 
 async function loadMultipleDecks(deckIds, { forceRefresh = false, concurrency = 4 } = {}) {
   const uniqueIds = Array.from(new Set(deckIds.filter(Boolean)));
