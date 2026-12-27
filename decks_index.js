@@ -1,7 +1,7 @@
 // File tự động sinh bởi code_python_tudongcapnhat_baihoc.py
 window.DECK_INDEX = {
-  "generatedAt": 1798192825,
-  "generatedAtIso": "2026-12-25T10:00:25Z",
+  "generatedAt": 1798383235,
+  "generatedAtIso": "2026-12-27T14:53:55Z",
   "syncUrl": "https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmJE/exec",
   "totalDecks": 17,
   "decks": [
@@ -196,9 +196,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/back_nihongo/riki_N5.json",
       "file": "nihongo/back_nihongo/riki_N5.json",
       "count": 725,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798192854,
       "hash": "aec76287",
-      "version": "1790178262-aec76287"
+      "version": "1798192854-aec76287"
     },
     {
       "id": "nihongo/back_nihongo/riki N5 - kanji important",
@@ -209,9 +209,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/back_nihongo/riki N5 - kanji important.json",
       "file": "nihongo/back_nihongo/riki N5 - kanji important.json",
       "count": 811,
-      "updatedAt": 1790179222,
+      "updatedAt": 1798192854,
       "hash": "b8e56a61",
-      "version": "1790179222-b8e56a61"
+      "version": "1798192854-b8e56a61"
     },
     {
       "id": "nihongo/back_nihongo/RIKI_OFFICIAL 26-32",
