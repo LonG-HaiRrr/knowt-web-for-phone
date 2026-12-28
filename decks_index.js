@@ -1,10 +1,23 @@
 // File tự động sinh bởi code_python_tudongcapnhat_baihoc.py
 window.DECK_INDEX = {
-  "generatedAt": 1798383235,
-  "generatedAtIso": "2026-12-27T14:53:55Z",
+  "generatedAt": 1798432928,
+  "generatedAtIso": "2026-12-28T04:42:08Z",
   "syncUrl": "https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmJE/exec",
-  "totalDecks": 17,
+  "totalDecks": 18,
   "decks": [
+    {
+      "id": "kanji/kanji 26 27",
+      "name": "kanji 26 27",
+      "title": "kanji 26 27",
+      "folder": "kanji",
+      "path": "data/kanji/kanji 26 27.json",
+      "relPath": "kanji/kanji 26 27.json",
+      "file": "kanji/kanji 26 27.json",
+      "count": 47,
+      "updatedAt": 1798432783,
+      "hash": "55cadc34",
+      "version": "1798432783-55cadc34"
+    },
     {
       "id": "nihongo/riki 26-40",
       "name": "riki 26-40",

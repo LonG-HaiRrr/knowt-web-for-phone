@@ -1,0 +1,284 @@
+[
+  {
+    "id": 1,
+    "hira_kata": "家族",
+    "kanji": "",
+    "meaning": "かぞく\nGia đình | HV: GIA TỘC (家: nhà; 族: dòng họ). [Danh từ] Chỉ các thành viên ruột thịt trong gia đình. Khác 家庭 (môi trường, mái ấm sinh hoạt gia đình). [Buổi 26 · 家/族]"
+  },
+  {
+    "id": 2,
+    "hira_kata": "家庭",
+    "kanji": "",
+    "meaning": "かてい\nGia đình, mái ấm gia đình | HV: GIA ĐÌNH (家: nhà; 庭: hộ gia đình). [Danh từ] Nhấn mạnh không gian sinh hoạt, nếp sống, hoàn cảnh gia đình (vd: 家庭料理 món ăn nhà làm). [Buổi 26 · 家]"
+  },
+  {
+    "id": 3,
+    "hira_kata": "家事",
+    "kanji": "",
+    "meaning": "かじ\nViệc nhà | HV: GIA SỰ (家: nhà; 事: việc). [Danh từ] Công việc nội trợ trong nhà như nấu ăn, dọn dẹp, giặt giũ (cụm: 家事をする). [Buổi 26 · 家]"
+  },
+  {
+    "id": 4,
+    "hira_kata": "大家",
+    "kanji": "",
+    "meaning": "おおや\nChủ nhà (cho thuê) | HV: ĐẠI GIA (大: lớn; 家: nhà). [Danh từ] Người sở hữu nhà/phòng trọ cho thuê. Phân biệt cách đọc たいか (bậc thầy, nhân vật lỗi lạc). [Buổi 26 · 家]"
+  },
+  {
+    "id": 5,
+    "hira_kata": "家",
+    "kanji": "",
+    "meaning": "いえ\nNhà, ngôi nhà | HV: GIA. [Danh từ] Công trình nhà ở hoặc tổ ấm. Khi ghép sau danh từ khác thường đọc うち hoặc や. [Buổi 26 · 家]"
+  },
+  {
+    "id": 6,
+    "hira_kata": "親族",
+    "kanji": "",
+    "meaning": "しんぞく\nHọ hàng, thân tộc | HV: THÂN TỘC (親: thân thích/cha mẹ; 族: họ). [Danh từ] Người có quan hệ huyết thống hoặc hôn nhân; trang trọng hơn 親戚 (しんせき). [Buổi 26 · 族]"
+  },
+  {
+    "id": 7,
+    "hira_kata": "兄弟",
+    "kanji": "",
+    "meaning": "きょうだい\nAnh em (anh chị em) | HV: HUYNH ĐỆ (兄: anh; 弟: em). [Danh từ] Chỉ anh em trai, hoặc dùng chung cho cả anh chị em trong gia đình. [Buổi 26 · 兄/弟]"
+  },
+  {
+    "id": 8,
+    "hira_kata": "父兄",
+    "kanji": "",
+    "meaning": "ふけい\nPhụ huynh | HV: PHỤ HUYNH (父: cha; 兄: anh). [Danh từ] Cha mẹ hoặc người bảo hộ học sinh (nay cũng hay dùng 保護者 ほごしゃ). [Buổi 26 · 兄]"
+  },
+  {
+    "id": 9,
+    "hira_kata": "兄",
+    "kanji": "",
+    "meaning": "あに\nAnh trai (của mình) | HV: HUYNH. [Danh từ] Khiêm nhường gọi anh trai mình với người ngoài. Gọi trực tiếp hoặc anh người khác dùng お兄さん (おにいさん). [Buổi 26 · 兄]"
+  },
+  {
+    "id": 10,
+    "hira_kata": "弟子",
+    "kanji": "",
+    "meaning": "でし\nĐệ tử, học trò | HV: ĐỆ TỬ (弟: học trò; 子: người). [Danh từ] Học trò theo thầy học nghề, võ, nghệ thuật truyền thống. Lưu ý đọc でし (không đọc だいし). [Buổi 26 · 弟]"
+  },
+  {
+    "id": 11,
+    "hira_kata": "弟",
+    "kanji": "",
+    "meaning": "おとうと\nEm trai (của mình) | HV: ĐỆ. [Danh từ] Gọi em trai mình. Gọi em trai người khác dùng 弟さん (おとうとさん). [Buổi 26 · 弟]"
+  },
+  {
+    "id": 12,
+    "hira_kata": "姉妹",
+    "kanji": "",
+    "meaning": "しまい\nChị em gái | HV: TỶ MUỘI (姉: chị; 妹: em gái). [Danh từ] Chỉ các chị em gái trong gia đình (âm HV 姉 là TỶ/TỈ). [Buổi 26 · 姉/妹]"
+  },
+  {
+    "id": 13,
+    "hira_kata": "姉",
+    "kanji": "",
+    "meaning": "あね\nChị gái (của mình) | HV: TỶ. [Danh từ] Dùng nói về chị gái mình khi giao tiếp với người ngoài. [Buổi 26 · 姉]"
+  },
+  {
+    "id": 14,
+    "hira_kata": "お姉さん",
+    "kanji": "",
+    "meaning": "おねえさん\nChị gái (gọi lịch sự) | HV: TỶ (thêm お, さん). [Danh từ] Gọi chị gái người khác, gọi trực tiếp chị mình, hoặc gọi cô/chị trẻ tuổi. Đọc trường âm ねえ. [Buổi 26 · 姉]"
+  },
+  {
+    "id": 15,
+    "hira_kata": "妹",
+    "kanji": "",
+    "meaning": "いもうと\nEm gái (của mình) | HV: MUỘI. [Danh từ] Nói về em gái mình. Nói về em gái người khác dùng 妹さん (いもうとさん). [Buổi 26 · 妹]"
+  },
+  {
+    "id": 16,
+    "hira_kata": "私立大学",
+    "kanji": "",
+    "meaning": "しりつだいがく\nĐại học tư lập (tư thục) | HV: TƯ LẬP ĐẠI HỌC (私: tư; 立: lập). [Danh từ] Phân biệt 国立 (quốc lập) và 公立 (công lập). Văn nói đôi khi đọc わたくしりつ tránh nhầm 市立 (thành phố lập). [Buổi 26 · 私]"
+  },
+  {
+    "id": 17,
+    "hira_kata": "私",
+    "kanji": "",
+    "meaning": "わたくし/わたし\nTôi | HV: TƯ. [Đại từ] わたし thông dụng lịch sự cho nam/nữ; わたくし rất trang trọng (phỏng vấn, phát biểu, giao tiếp công việc). [Buổi 26 · 私]"
+  },
+  {
+    "id": 18,
+    "hira_kata": "教育",
+    "kanji": "",
+    "meaning": "きょういく\nGiáo dục | HV: GIÁO DỤC (教: dạy; 育: nuôi dưỡng). [Danh từ / する] Việc dạy dỗ, đào tạo kiến thức và nhân cách. [Buổi 26 · 育]"
+  },
+  {
+    "id": 19,
+    "hira_kata": "体育",
+    "kanji": "",
+    "meaning": "たいいく\nThể dục | HV: THỂ DỤC (体: cơ thể; 育: rèn luyện). [Danh từ] Môn thể dục hoặc rèn luyện thể chất (vd: 体育館 nhà thi đấu thể chất). [Buổi 26 · 育]"
+  },
+  {
+    "id": 20,
+    "hira_kata": "育つ",
+    "kanji": "",
+    "meaning": "そだつ\nLớn lên, phát triển | HV: DỤC. [Tự động từ - nhóm 1] Người, cây cối, kỹ năng tự lớn lên, trưởng thành (đi với trợ từ が). [Buổi 26 · 育]"
+  },
+  {
+    "id": 21,
+    "hira_kata": "子供が育つ",
+    "kanji": "",
+    "meaning": "こどもがそだつ\nCon cái lớn lên | HV: TỬ CUNG DỤC. [Cụm ví dụ] Minh họa tự động từ 育つ đi với が: đứa trẻ lớn lên, khôn lớn. [Buổi 26 · 育]"
+  },
+  {
+    "id": 22,
+    "hira_kata": "花を育てる",
+    "kanji": "",
+    "meaning": "はなをそだてる\nChăm sóc, trồng hoa | HV: HOA DỤC. [Cụm ví dụ] Minh họa tha động từ 育てる (nhóm 2, nuôi/chăm sóc) đi với を. [Buổi 26 · 育]"
+  },
+  {
+    "id": 23,
+    "hira_kata": "全部",
+    "kanji": "",
+    "meaning": "ぜんぶ\nToàn bộ, tất cả | HV: TOÀN BỘ (全: toàn; 部: phần). [Danh từ / Phó từ] Trọn vẹn 100%, không sót phần nào. Trái nghĩa: 一部. [Buổi 27 · 部]"
+  },
+  {
+    "id": 24,
+    "hira_kata": "部長",
+    "kanji": "",
+    "meaning": "ぶちょう\nTrưởng phòng | HV: BỘ TRƯỞNG (部: phòng/ban; 長: đứng đầu). [Danh từ] Quản lý cấp phòng/ban công ty Nhật (cao hơn 課長 かちょう). [Buổi 27 · 部]"
+  },
+  {
+    "id": 25,
+    "hira_kata": "一部",
+    "kanji": "",
+    "meaning": "いちぶ\nMột phần | HV: NHẤT BỘ (一: một; 部: phần). [Danh từ] Trái nghĩa 全部; còn nghĩa 1 bản (sách/báo). [Buổi 27 · 部]"
+  },
+  {
+    "id": 26,
+    "hira_kata": "部屋",
+    "kanji": "",
+    "meaning": "へや\nCăn phòng | HV: BỘ ỐC (部: phần; 屋: nhà). [Danh từ] Cách đọc đặc biệt (熟字訓): đọc へや, không đọc ぶおく. [Buổi 27 · 部/屋]"
+  },
+  {
+    "id": 27,
+    "hira_kata": "屋上",
+    "kanji": "",
+    "meaning": "おくじょう\nNóc nhà, sân thượng | HV: ỐC THƯỢNG (屋: mái/nhà; 上: trên). [Danh từ] Phần bằng phẳng trên cùng của tòa nhà. [Buổi 27 · 屋]"
+  },
+  {
+    "id": 28,
+    "hira_kata": "本屋",
+    "kanji": "",
+    "meaning": "ほんや\nHiệu sách | HV: BẢN ỐC (本: sách; 屋: cửa hàng). [Danh từ] Hậu tố ～屋 (や) chỉ cửa hàng bán mặt hàng đó (lịch sự hơn: 書店). [Buổi 27 · 屋]"
+  },
+  {
+    "id": 29,
+    "hira_kata": "八百屋",
+    "kanji": "",
+    "meaning": "やおや\nCửa hàng rau củ | HV: BÁT BÁCH ỐC (八: tám; 百: trăm; 屋: tiệm). [Danh từ] Nghĩa gốc cửa hàng bán trăm thứ rau quả. Cách đọc đặc biệt: やおや. [Buổi 27 · 屋]"
+  },
+  {
+    "id": 30,
+    "hira_kata": "広大",
+    "kanji": "",
+    "meaning": "こうだい\nRộng lớn, bao la | HV: QUẢNG ĐẠI (広: rộng; 大: lớn). [Tính từ な] Miêu tả diện tích, không gian hoặc quy mô rất lớn (vd: 広大な土地). [Buổi 27 · 広]"
+  },
+  {
+    "id": 31,
+    "hira_kata": "広い",
+    "kanji": "",
+    "meaning": "ひろい\nRộng | HV: QUẢNG. [Tính từ い] Chỉ phòng, đất, đường rộng rãi. Trái nghĩa: 狭い (せまい - hẹp). [Buổi 27 · 広]"
+  },
+  {
+    "id": 32,
+    "hira_kata": "広島",
+    "kanji": "",
+    "meaning": "ひろしま\nHiroshima | HV: QUẢNG ĐẢO (広: rộng; 島: đảo). [Danh từ riêng] Tên tỉnh/thành phố lớn ở vùng Chugoku, Nhật Bản. [Buổi 27 · 広]"
+  },
+  {
+    "id": 33,
+    "hira_kata": "広げる",
+    "kanji": "",
+    "meaning": "ひろげる\nMở rộng, trải ra | HV: QUẢNG. [Tha động từ - nhóm 2] Chủ động làm vật/phạm vi mở rộng ra (đi với を; vd: 地図を広げる trải bản đồ). [Buổi 27 · 広]"
+  },
+  {
+    "id": 34,
+    "hira_kata": "広がる",
+    "kanji": "",
+    "meaning": "ひろがる\nLan rộng, mở rộng ra | HV: QUẢNG. [Tự động từ - nhóm 1] Trạng thái tự lan tỏa, trải dài (đi với が; vd: 噂が広がる tin đồn lan rộng). [Buổi 27 · 広]"
+  },
+  {
+    "id": 35,
+    "hira_kata": "低学年",
+    "kanji": "",
+    "meaning": "ていがくねん\nLớp thấp, khối nhỏ (tiểu học) | HV: ĐÊ HỌC NIÊN (低: thấp; 学年: khối học). [Danh từ] Học sinh lớp 1-2 (hoặc 1-3) tiểu học. Trái nghĩa: 高学年. [Buổi 27 · 低]"
+  },
+  {
+    "id": 36,
+    "hira_kata": "低下",
+    "kanji": "",
+    "meaning": "ていか\nSuy giảm, hạ thấp | HV: ĐÊ HẠ (低: thấp; 下: xuống). [Danh từ / する] Mức độ, chất lượng, năng lực, nhiệt độ đi xuống (vd: 視力の低下). [Buổi 27 · 低]"
+  },
+  {
+    "id": 37,
+    "hira_kata": "高低",
+    "kanji": "",
+    "meaning": "こうてい\nCao thấp | HV: CAO ĐÊ (高: cao; 低: thấp). [Danh từ] Độ chênh lệch giữa cao và thấp (địa hình, âm thanh...). [Buổi 27 · 低]"
+  },
+  {
+    "id": 38,
+    "hira_kata": "低い",
+    "kanji": "",
+    "meaning": "ひくい\nThấp | HV: ĐÊ. [Tính từ い] Thấp về chiều cao, giọng trầm, nhiệt độ/tỷ lệ thấp. Trái nghĩa: 高い (たかい). [Buổi 27 · 低]"
+  },
+  {
+    "id": 39,
+    "hira_kata": "緑茶",
+    "kanji": "",
+    "meaning": "りょくちゃ\nTrà xanh | HV: LỤC TRÀ (緑: xanh lá; 茶: trà). [Danh từ] Trà xanh truyền thống Nhật Bản (từ ghép đọc âm On りょく). [Buổi 27 · 緑]"
+  },
+  {
+    "id": 40,
+    "hira_kata": "緑",
+    "kanji": "",
+    "meaning": "みどり\nMàu xanh lá cây | HV: LỤC. [Danh từ] Còn mang nghĩa bóng là cây cối, thiên nhiên xanh tươi (vd: 緑が多い). [Buổi 27 · 緑]"
+  },
+  {
+    "id": 41,
+    "hira_kata": "静かな",
+    "kanji": "",
+    "meaning": "しずかな\nYên tĩnh, yên lặng | HV: TĨNH. [Tính từ な] Nơi chốn yên ắng hoặc thái độ điềm tĩnh. Trái nghĩa: 賑やかな (にぎやかな) / うるさい. [Buổi 27 · 静]"
+  },
+  {
+    "id": 42,
+    "hira_kata": "近所",
+    "kanji": "",
+    "meaning": "きんじょ\nHàng xóm, vùng lân cận | HV: CẬN SỞ (近: gần; 所: nơi). [Danh từ] Khu vực xung quanh nhà hoặc hàng xóm sống gần (hay thêm ご: ご近所). [Buổi 27 · 近]"
+  },
+  {
+    "id": 43,
+    "hira_kata": "最近",
+    "kanji": "",
+    "meaning": "さいきん\nGần đây, dạo này | HV: TỐI CẬN (最: nhất; 近: gần). [Danh từ / Phó từ] Khoảng thời gian ngay sát hiện tại. [Buổi 27 · 近]"
+  },
+  {
+    "id": 44,
+    "hira_kata": "近い",
+    "kanji": "",
+    "meaning": "ちかい\nGần | HV: CẬN. [Tính từ い] Gần về khoảng cách, thời gian hoặc mối quan hệ. Trái nghĩa: 遠い (とおい). [Buổi 27 · 近]"
+  },
+  {
+    "id": 45,
+    "hira_kata": "遠足",
+    "kanji": "",
+    "meaning": "えんそく\nDã ngoại | HV: VIỄN TÚC (遠: xa; 足: chân). [Danh từ] Chuyến đi chơi xa/dã ngoại trong ngày (thường của học sinh). [Buổi 27 · 遠]"
+  },
+  {
+    "id": 46,
+    "hira_kata": "遠い",
+    "kanji": "",
+    "meaning": "とおい\nXa | HV: VIỄN. [Tính từ い] Xa về khoảng cách, thời gian. Trái nghĩa: 近い. Chú ý viết hiragana là とおい (không phải とうい). [Buổi 27 · 遠]"
+  },
+  {
+    "id": 47,
+    "hira_kata": "**会う",
+    "kanji": "",
+    "meaning": "あう\nGặp | HV: HỘI. [Động từ - nhóm 1] Gặp gỡ ai đó (thường đi với trợ từ に hoặc と: 友達に会う). [Buổi 28 · 会]"
+  }
+]
