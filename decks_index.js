@@ -1,9 +1,9 @@
 // File tự động sinh bởi code_python_tudongcapnhat_baihoc.py
 window.DECK_INDEX = {
-  "generatedAt": 1798433883,
-  "generatedAtIso": "2026-12-28T04:58:03Z",
+  "generatedAt": 1798443158,
+  "generatedAtIso": "2026-12-28T07:32:38Z",
   "syncUrl": "https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmJE/exec",
-  "totalDecks": 18,
+  "totalDecks": 22,
   "decks": [
     {
       "id": "kanji/kanji 26 27",
@@ -14,9 +14,61 @@ window.DECK_INDEX = {
       "relPath": "kanji/kanji 26 27.json",
       "file": "kanji/kanji 26 27.json",
       "count": 47,
-      "updatedAt": 1798433438,
+      "updatedAt": 1798433898,
       "hash": "897975ad",
-      "version": "1798433438-897975ad"
+      "version": "1798433898-897975ad"
+    },
+    {
+      "id": "kanji/kanji 28",
+      "name": "kanji 28",
+      "title": "kanji 28",
+      "folder": "kanji",
+      "path": "data/kanji/kanji 28.json",
+      "relPath": "kanji/kanji 28.json",
+      "file": "kanji/kanji 28.json",
+      "count": 32,
+      "updatedAt": 1798443025,
+      "hash": "77c5d2f2",
+      "version": "1798443025-77c5d2f2"
+    },
+    {
+      "id": "kanji/kanji 29",
+      "name": "kanji 29",
+      "title": "kanji 29",
+      "folder": "kanji",
+      "path": "data/kanji/kanji 29.json",
+      "relPath": "kanji/kanji 29.json",
+      "file": "kanji/kanji 29.json",
+      "count": 30,
+      "updatedAt": 1798443076,
+      "hash": "069bdb42",
+      "version": "1798443076-069bdb42"
+    },
+    {
+      "id": "kanji/kanji 30",
+      "name": "kanji 30",
+      "title": "kanji 30",
+      "folder": "kanji",
+      "path": "data/kanji/kanji 30.json",
+      "relPath": "kanji/kanji 30.json",
+      "file": "kanji/kanji 30.json",
+      "count": 26,
+      "updatedAt": 1798443126,
+      "hash": "2391e76a",
+      "version": "1798443126-2391e76a"
+    },
+    {
+      "id": "kanji/kanji 31",
+      "name": "kanji 31",
+      "title": "kanji 31",
+      "folder": "kanji",
+      "path": "data/kanji/kanji 31.json",
+      "relPath": "kanji/kanji 31.json",
+      "file": "kanji/kanji 31.json",
+      "count": 32,
+      "updatedAt": 1798443145,
+      "hash": "646a5672",
+      "version": "1798443145-646a5672"
     },
     {
       "id": "nihongo/riki 26-40",

@@ -1,0 +1,194 @@
+[
+  {
+    "id": 1,
+    "hira_kata": "会話",
+    "kanji": "",
+    "meaning": "かいわ\nTrò chuyện, hội thoại | HV: HỘI THOẠI (会: gặp; 話: nói). [Danh từ / する] Cuộc đối thoại giữa hai hay nhiều người (vd: 日本語会話). [Buổi 28 · 会]"
+  },
+  {
+    "id": 2,
+    "hira_kata": "会社",
+    "kanji": "",
+    "meaning": "かいしゃ\nCông ty | HV: HỘI XÃ (会: tụ họp; 社: nhóm). [Danh từ] Doanh nghiệp, công ty (vd: 会社員 nhân viên công ty). [Buổi 28 · 会/社]"
+  },
+  {
+    "id": 3,
+    "hira_kata": "会う",
+    "kanji": "",
+    "meaning": "あう\nGặp | HV: HỘI. [Động từ - nhóm 1] Gặp gỡ ai đó (thường đi với trợ từ に hoặc と: 友達に会う). [Buổi 28 · 会]"
+  },
+  {
+    "id": 4,
+    "hira_kata": "社会",
+    "kanji": "",
+    "meaning": "しゃかい\nXã hội | HV: XÃ HỘI (社: cộng đồng; 会: hội). [Danh từ] Cộng đồng loài người, hoặc môn xã hội học ở trường. [Buổi 28 · 社]"
+  },
+  {
+    "id": 5,
+    "hira_kata": "社長",
+    "kanji": "",
+    "meaning": "しゃちょう\nGiám đốc / Chủ tịch công ty | HV: XÃ TRƯỞNG (社: công ty; 長: đứng đầu). [Danh từ] Người đứng đầu công ty. Lưu ý: PDF ghi nhầm Trưởng phòng (trưởng phòng là 部長 ぶちょう). [Buổi 28 · 社]"
+  },
+  {
+    "id": 6,
+    "hira_kata": "本社",
+    "kanji": "",
+    "meaning": "ほんしゃ\nTrụ sở chính | HV: BẢN XÃ (本: gốc/chính; 社: công ty). [Danh từ] Văn phòng trung tâm của công ty (đối lập 支社 chi nhánh). [Buổi 28 · 社]"
+  },
+  {
+    "id": 7,
+    "hira_kata": "神社",
+    "kanji": "",
+    "meaning": "じんじゃ\nĐền thờ (Thần đạo) | HV: THẦN XÃ (神: thần; 社: đền). [Danh từ] Đền Shinto có cổng Torii (khác お寺 chùa Phật giáo). Biến âm 社 thành じゃ. [Buổi 28 · 社]"
+  },
+  {
+    "id": 8,
+    "hira_kata": "労働",
+    "kanji": "",
+    "meaning": "ろうどう\nLao động | HV: LAO ĐỘNG (労: nhọc công; 働: làm). [Danh từ / する] Hoạt động làm việc chân tay hoặc trí óc (vd: 労働時間 giờ làm việc). [Buổi 28 · 働]"
+  },
+  {
+    "id": 9,
+    "hira_kata": "働く",
+    "kanji": "",
+    "meaning": "はたらく\nLàm việc | HV: ĐỘNG. [Động từ - nhóm 1] Hoạt động nghề nghiệp kiếm sống (vd: 会社で働く). [Buổi 28 · 働]"
+  },
+  {
+    "id": 10,
+    "hira_kata": "作文",
+    "kanji": "",
+    "meaning": "さくぶん\nViết văn, bài văn | HV: TÁC VĂN (作: làm; 文: văn). [Danh từ / する] Bài tập làm văn hoặc hành động viết bài văn. [Buổi 28 · 作]"
+  },
+  {
+    "id": 11,
+    "hira_kata": "作品",
+    "kanji": "",
+    "meaning": "さくひん\nTác phẩm | HV: TÁC PHẨM (作: làm; 品: vật phẩm). [Danh từ] Sản phẩm sáng tạo nghệ thuật (sách, tranh, phim, gốm...). [Buổi 28 · 作/品]"
+  },
+  {
+    "id": 12,
+    "hira_kata": "作物",
+    "kanji": "",
+    "meaning": "さくもつ\nHoa màu, cây trồng | HV: TÁC VẬT (作: canh tác; 物: vật). [Danh từ] Nông sản trồng trên đồng ruộng (PDF gốc lỗi font chữ 物). [Buổi 28 · 作]"
+  },
+  {
+    "id": 13,
+    "hira_kata": "作家",
+    "kanji": "",
+    "meaning": "さっか\nNhà văn, tác giả | HV: TÁC GIA (作: sáng tác; 家: chuyên gia). [Danh từ] Người viết văn, sáng tác nghệ thuật. Chú ý xúc âm さっか. [Buổi 28 · 作]"
+  },
+  {
+    "id": 14,
+    "hira_kata": "作る",
+    "kanji": "",
+    "meaning": "つくる\nLàm, chế tạo, nấu | HV: TÁC. [Động từ - nhóm 1] Tạo ra vật cụ thể (món ăn, đồ dùng) hoặc tạo bạn bè, kế hoạch. [Buổi 28 · 作]"
+  },
+  {
+    "id": 15,
+    "hira_kata": "工場",
+    "kanji": "",
+    "meaning": "こうじょう\nNhà máy, công xưởng | HV: CÔNG TRƯỜNG (工: thợ/chế tạo; 場: nơi). [Danh từ] Cơ sở sản xuất công nghiệp (xưởng nhỏ đôi khi đọc こうば). [Buổi 28 · 工/場]"
+  },
+  {
+    "id": 16,
+    "hira_kata": "工業",
+    "kanji": "",
+    "meaning": "こうぎょう\nCông nghiệp | HV: CÔNG NGHIỆP (工: chế tác; 業: ngành). [Danh từ] Ngành sản xuất bằng máy móc (phân biệt 農業 nông nghiệp, 商業 thương nghiệp). [Buổi 28 · 工]"
+  },
+  {
+    "id": 17,
+    "hira_kata": "工事",
+    "kanji": "",
+    "meaning": "こうじ\nCông trình, việc thi công | HV: CÔNG SỰ (工: kỹ thuật; 事: việc). [Danh từ / する] Việc xây/sửa đường xá, tòa nhà (vd: 工事中 đang thi công). Lưu ý PDF ghi Công trường. [Buổi 28 · 工]"
+  },
+  {
+    "id": 18,
+    "hira_kata": "大工",
+    "kanji": "",
+    "meaning": "だいく\nThợ mộc | HV: ĐẠI CÔNG (大: lớn; 工: thợ). [Danh từ] Thợ xây dựng chuyên về gỗ và nhà gỗ truyền thống Nhật. [Buổi 28 · 工]"
+  },
+  {
+    "id": 19,
+    "hira_kata": "会場",
+    "kanji": "",
+    "meaning": "かいじょう\nHội trường, địa điểm tổ chức | HV: HỘI TRƯỜNG (会: buổi họp/lễ; 場: nơi). [Danh từ] Nơi diễn ra sự kiện, hội nghị, hòa nhạc, tiệc cưới. [Buổi 28 · 場]"
+  },
+  {
+    "id": 20,
+    "hira_kata": "場所",
+    "kanji": "",
+    "meaning": "ばしょ\nĐịa điểm, nơi chốn | HV: TRƯỜNG SỞ (場: nơi; 所: chỗ). [Danh từ] Vị trí, địa điểm cụ thể. [Buổi 28 · 場]"
+  },
+  {
+    "id": 21,
+    "hira_kata": "売り場",
+    "kanji": "",
+    "meaning": "うりば\nQuầy bán hàng, nơi bán hàng | HV: MẠI TRƯỜNG (売: bán; 場: nơi). [Danh từ] Khu vực bày bán từng mặt hàng trong siêu thị, bách hóa (vd: 靴売り場). [Buổi 28 · 場]"
+  },
+  {
+    "id": 22,
+    "hira_kata": "市場",
+    "kanji": "",
+    "meaning": "いちば\nChợ | HV: THỊ TRƯỜNG (市: chợ; 場: nơi). [Danh từ] Chợ buôn bán thực phẩm/hàng hóa. Phân biệt cách đọc しじょう (thị trường kinh tế). [Buổi 28 · 場]"
+  },
+  {
+    "id": 23,
+    "hira_kata": "開始する",
+    "kanji": "",
+    "meaning": "かいしする\nBắt đầu, khởi đầu | HV: KHAI THỦY (開: mở; 始: đầu). [Danh từ / する] Trang trọng hơn 始める, dùng cho cuộc họp, buổi lễ, dịch vụ. [Buổi 28 · 始]"
+  },
+  {
+    "id": 24,
+    "hira_kata": "年末年始",
+    "kanji": "",
+    "meaning": "ねんまつねんし\nCuối năm đầu năm | HV: NIÊN MẠT NIÊN THỦY (末: cuối; 始: đầu). [Danh từ] Dịp giao mùa nghỉ lễ từ cuối tháng 12 đến đầu tháng 1. [Buổi 28 · 始]"
+  },
+  {
+    "id": 25,
+    "hira_kata": "始まる",
+    "kanji": "",
+    "meaning": "はじまる\nBắt đầu (tự động từ) | HV: THỦY. [Tự động từ - nhóm 1] Cái gì đó tự bắt đầu (đi với が: 授業が始まる buổi học bắt đầu). [Buổi 28 · 始]"
+  },
+  {
+    "id": 26,
+    "hira_kata": "始める",
+    "kanji": "",
+    "meaning": "はじめる\nBắt đầu (tha động từ) | HV: THỦY. [Tha động từ - nhóm 2] Ai đó bắt đầu làm việc gì (đi với を: 勉強を始める bắt đầu học). [Buổi 28 · 始]"
+  },
+  {
+    "id": 27,
+    "hira_kata": "終了",
+    "kanji": "",
+    "meaning": "しゅうりょう\nHoàn thành, kết thúc | HV: CHUNG LIỄU (終: cuối; 了: xong). [Danh từ / する] Kết thúc trang trọng (thi cử, cuộc họp, chương trình). [Buổi 28 · 終]"
+  },
+  {
+    "id": 28,
+    "hira_kata": "終電",
+    "kanji": "",
+    "meaning": "しゅうでん\nChuyến tàu cuối cùng | HV: CHUNG ĐIỆN (終: cuối; 電: tàu điện). [Danh từ] Nói tắt của 最終電車 (chuyến tàu điện cuối ngày). [Buổi 28 · 終]"
+  },
+  {
+    "id": 29,
+    "hira_kata": "終点",
+    "kanji": "",
+    "meaning": "しゅうてん\nGa cuối, điểm cuối tuyến | HV: CHUNG ĐIỂM (終: cuối; 点: điểm). [Danh từ] Bến dừng cuối cùng của tuyến xe buýt hoặc tàu điện. [Buổi 28 · 終]"
+  },
+  {
+    "id": 30,
+    "hira_kata": "最終",
+    "kanji": "",
+    "meaning": "さいしゅう\nCuối cùng | HV: TỐI CHUNG (最: nhất; 終: cuối). [Danh từ / Tiền tố] Mang nghĩa chót nhất (vd: 最終便 chuyến bay cuối). [Buổi 28 · 終]"
+  },
+  {
+    "id": 31,
+    "hira_kata": "終わる",
+    "kanji": "",
+    "meaning": "おわる\nKết thúc | HV: CHUNG. [Tự động từ - nhóm 1] Sự việc, thời gian kết thúc (vd: 会議が終わる). Tha động từ thường là 終える (おえる). [Buổi 28 · 終]"
+  },
+  {
+    "id": 32,
+    "hira_kata": "終わり",
+    "kanji": "",
+    "meaning": "おわり\nSự kết thúc, phần cuối | HV: CHUNG. [Danh từ] Danh từ hóa của 終わる (vd: 話の終わり đoạn kết câu chuyện). [Buổi 28 · 終]"
+  }
+]

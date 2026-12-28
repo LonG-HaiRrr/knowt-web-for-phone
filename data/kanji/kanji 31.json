@@ -1,0 +1,194 @@
+[
+  {
+    "id": 1,
+    "hira_kata": "朝食",
+    "kanji": "",
+    "meaning": "ちょうしょく\nBữa sáng | HV: TRIỀU THỰC (朝: sáng; 食: ăn). [Danh từ] Trang trọng hơn 朝ごはん (thường thấy ở khách sạn, thực đơn). [Buổi 31 · 朝]"
+  },
+  {
+    "id": 2,
+    "hira_kata": "毎朝",
+    "kanji": "",
+    "meaning": "まいあさ\nMỗi sáng, sáng nào cũng | HV: MỖI TRIỀU (毎: mỗi; 朝: sáng). [Danh từ / Phó từ] Thời gian lặp lại hằng ngày vào buổi sáng. [Buổi 31 · 朝]"
+  },
+  {
+    "id": 3,
+    "hira_kata": "朝",
+    "kanji": "",
+    "meaning": "あさ\nBuổi sáng | HV: TRIỀU. [Danh từ] Từ lúc mặt trời mọc đến gần trưa. [Buổi 31 · 朝]"
+  },
+  {
+    "id": 4,
+    "hira_kata": "今朝",
+    "kanji": "",
+    "meaning": "けさ\nSáng nay | HV: KIM TRIỀU (今: nay; 朝: sáng). [Danh từ] Cách đọc đặc biệt (熟字訓): đọc けさ, không đọc いまあさ hay こんちょう. [Buổi 31 · 朝]"
+  },
+  {
+    "id": 5,
+    "hira_kata": "朝ごはん",
+    "kanji": "",
+    "meaning": "あさごはん\nCơm sáng, bữa sáng | HV: TRIỀU + ご飯. [Danh từ] Cách nói thân mật hằng ngày chỉ bữa ăn sáng. [Buổi 31 · 朝]"
+  },
+  {
+    "id": 6,
+    "hira_kata": "朝日",
+    "kanji": "",
+    "meaning": "あさひ\nÁnh bình minh, mặt trời buổi sáng | HV: TRIỀU NHẬT (朝: sáng; 日: mặt trời). [Danh từ] Mặt trời mới mọc sáng sớm (cũng là tên báo Asahi). [Buổi 31 · 朝]"
+  },
+  {
+    "id": 7,
+    "hira_kata": "晩",
+    "kanji": "",
+    "meaning": "ばん\nBuổi tối | HV: VÃN. [Danh từ] Từ lúc trời lặn đến trước khuya (hay dùng: 晩ごはん, 毎晩). [Buổi 31 · 晩]"
+  },
+  {
+    "id": 8,
+    "hira_kata": "今晩",
+    "kanji": "",
+    "meaning": "こんばん\nTối nay | HV: KIM VÃN (今: nay; 晩: tối). [Danh từ] Tối hôm nay; gốc của lời chào こんばんは. [Buổi 31 · 晩]"
+  },
+  {
+    "id": 9,
+    "hira_kata": "昼食",
+    "kanji": "",
+    "meaning": "ちゅうしょく\nBữa trưa | HV: TRÚ THỰC (昼: trưa; 食: ăn). [Danh từ] Lịch sự hơn 昼ごはん (văn bản, nhà hàng). [Buổi 31 · 昼]"
+  },
+  {
+    "id": 10,
+    "hira_kata": "昼",
+    "kanji": "",
+    "meaning": "ひる\nBuổi trưa | HV: TRÚ. [Danh từ] Khoảng giữa ngày (11h–13h, hoặc ban ngày đối lập 夜). [Buổi 31 · 昼]"
+  },
+  {
+    "id": 11,
+    "hira_kata": "昼間",
+    "kanji": "",
+    "meaning": "ひるま\nBan ngày | HV: TRÚ GIAN (昼: ngày; 間: khoảng). [Danh từ] Khoảng thời gian có ánh sáng mặt trời. [Buổi 31 · 昼]"
+  },
+  {
+    "id": 12,
+    "hira_kata": "昼休み",
+    "kanji": "",
+    "meaning": "ひるやすみ\nGiờ nghỉ trưa | HV: TRÚ HƯU (昼: trưa; 休: nghỉ). [Danh từ] Khoảng nghỉ giữa ngày ở công ty/trường học. [Buổi 31 · 昼]"
+  },
+  {
+    "id": 13,
+    "hira_kata": "今夜",
+    "kanji": "",
+    "meaning": "こんや\nĐêm nay, tối nay | HV: KIM DẠ (今: nay; 夜: đêm). [Danh từ] Tối muộn/đêm nay (sắc thái trang trọng hơn 今晩). [Buổi 31 · 夜]"
+  },
+  {
+    "id": 14,
+    "hira_kata": "深夜",
+    "kanji": "",
+    "meaning": "しんや\nĐêm khuya | HV: THÂM DẠ (深: sâu; 夜: đêm). [Danh từ] Sau khoảng 11h đêm đến rạng sáng (vd: 深夜バイト ca đêm). [Buổi 31 · 夜]"
+  },
+  {
+    "id": 15,
+    "hira_kata": "夜食",
+    "kanji": "",
+    "meaning": "やしょく\nBữa ăn đêm, ăn khuya | HV: DẠ THỰC (夜: đêm; 食: ăn). [Danh từ] Bữa ăn nhẹ vào ban đêm. [Buổi 31 · 夜]"
+  },
+  {
+    "id": 16,
+    "hira_kata": "夜",
+    "kanji": "",
+    "meaning": "よる\nBan đêm, tối | HV: DẠ. [Danh từ] Từ lúc trời tối đến sáng hôm sau. [Buổi 31 · 夜]"
+  },
+  {
+    "id": 17,
+    "hira_kata": "夜中",
+    "kanji": "",
+    "meaning": "よなか\nNửa đêm, giữa đêm | HV: DẠ TRUNG (夜: đêm; 中: giữa). [Danh từ] Khoảng 12h đêm đến 3h sáng. [Buổi 31 · 夜]"
+  },
+  {
+    "id": 18,
+    "hira_kata": "午前",
+    "kanji": "",
+    "meaning": "ごぜん\nBuổi sáng (AM) | HV: NGỌ TIỀN (午: 12h trưa; 前: trước). [Danh từ] Từ 0h đến 12h trưa (vd: 午前9時). [Buổi 31 · 前/午]"
+  },
+  {
+    "id": 19,
+    "hira_kata": "前半",
+    "kanji": "",
+    "meaning": "ぜんはん\nNửa đầu (hiệp 1) | HV: TIỀN BÁN (前: trước; 半: nửa). [Danh từ] Nửa đầu trận đấu/phim/khóa học. Trái nghĩa: 後半. Lưu ý: PDF ghi nhầm Nửa sáng. [Buổi 31 · 前]"
+  },
+  {
+    "id": 20,
+    "hira_kata": "前",
+    "kanji": "",
+    "meaning": "まえ\nPhía trước, trước | HV: TIỀN. [Danh từ] Vị trí phía trước hoặc thời gian trước đó (駅の前 trước ga, 3日前 3 ngày trước). [Buổi 31 · 前]"
+  },
+  {
+    "id": 21,
+    "hira_kata": "名前",
+    "kanji": "",
+    "meaning": "なまえ\nTên | HV: DANH TIỀN (名: tên; 前: trước). [Danh từ] Họ và tên hoặc tên riêng (lịch sự: お名前). [Buổi 31 · 前]"
+  },
+  {
+    "id": 22,
+    "hira_kata": "午後",
+    "kanji": "",
+    "meaning": "ごご\nBuổi chiều (PM) | HV: NGỌ HẬU (午: 12h trưa; 後: sau). [Danh từ] Từ 12h trưa đến 24h đêm (vd: 午後3時). [Buổi 31 · 後/午]"
+  },
+  {
+    "id": 23,
+    "hira_kata": "最後",
+    "kanji": "",
+    "meaning": "さいご\nCuối cùng | HV: TỐI HẬU (最: nhất; 後: sau). [Danh từ] Vị trí/thời điểm chót (phân biệt 最近 gần đây, 最終 chuyến cuối). [Buổi 31 · 後]"
+  },
+  {
+    "id": 24,
+    "hira_kata": "後半",
+    "kanji": "",
+    "meaning": "こうはん\nNửa sau (hiệp 2) | HV: HẬU BÁN (後: sau; 半: nửa). [Danh từ] Nửa sau trận đấu/sự kiện/giai đoạn. Trái nghĩa: 前半. [Buổi 31 · 後]"
+  },
+  {
+    "id": 25,
+    "hira_kata": "後ろ",
+    "kanji": "",
+    "meaning": "うしろ\nPhía sau | HV: HẬU. [Danh từ] Vị trí không gian phía sau lưng (không dùng cho thời gian). [Buổi 31 · 後]"
+  },
+  {
+    "id": 26,
+    "hira_kata": "後で",
+    "kanji": "",
+    "meaning": "あとで\nSau khi, lát nữa | HV: HẬU. [Phó từ / Liên từ] Chỉ thời gian về sau (後で電話します lát nữa gọi). Sau V-た/Nの là sau khi. [Buổi 31 · 後]"
+  },
+  {
+    "id": 27,
+    "hira_kata": "午前中",
+    "kanji": "",
+    "meaning": "ごぜんちゅう\nTrong buổi sáng | HV: NGỌ TIỀN TRUNG (中 đọc ちゅう khi chỉ xuyên suốt khoảng thời gian). [Danh từ] Suốt khoảng sáng tới 12h trưa. [Buổi 31 · 午]"
+  },
+  {
+    "id": 28,
+    "hira_kata": "正午",
+    "kanji": "",
+    "meaning": "しょうご\nGiữa trưa (đúng 12 giờ) | HV: CHÍNH NGỌ (正: đúng; 午: ngọ). [Danh từ] Thời điểm đúng 12h trưa. [Buổi 31 · 午]"
+  },
+  {
+    "id": 29,
+    "hira_kata": "早朝",
+    "kanji": "",
+    "meaning": "そうちょう\nSáng sớm, rạng sáng | HV: TẢO TRIỀU (早: sớm; 朝: sáng). [Danh từ] Khoảng 4–6h sáng tinh mơ (vd: 早朝シフト ca sáng sớm). [Buổi 31 · 早]"
+  },
+  {
+    "id": 30,
+    "hira_kata": "早い",
+    "kanji": "",
+    "meaning": "はやい\nSớm | HV: TẢO. [Tính từ い] Chỉ thời gian sớm. Phân biệt với 速い (はやい - nhanh về tốc độ). [Buổi 31 · 早]"
+  },
+  {
+    "id": 31,
+    "hira_kata": "早口",
+    "kanji": "",
+    "meaning": "はやくち\nNói nhanh | HV: TẢO KHẨU (早: nhanh; 口: miệng). [Danh từ / Tính từ な] Thói quen nói liến thoắng (vd: 早口言葉 câu xoắn lưỡi). [Buổi 31 · 早]"
+  },
+  {
+    "id": 32,
+    "hira_kata": "早める",
+    "kanji": "",
+    "meaning": "はやめる\nLàm sớm lên, đẩy sớm | HV: TẢO. [Tha động từ - nhóm 2] Đưa thời điểm/tiến độ lên sớm hơn (vd: 出発を早める). [Buổi 31 · 早]"
+  }
+]

@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "hira_kata": "売店",
+    "kanji": "",
+    "meaning": "ばいてん\nQuầy hàng, cửa hàng nhỏ | HV: MẠI ĐIẾM (売: bán; 店: tiệm). [Danh từ] Ki-ốt bán đồ ăn vặt, báo, quà lưu niệm ở ga, bệnh viện, trường. [Buổi 29 · 店/売]"
+  },
+  {
+    "id": 2,
+    "hira_kata": "店員",
+    "kanji": "",
+    "meaning": "てんいん\nNhân viên bán hàng | HV: ĐIẾM VIÊN (店: tiệm; 員: nhân viên). [Danh từ] Người phục vụ khách tại cửa hàng, siêu thị. [Buổi 29 · 店]"
+  },
+  {
+    "id": 3,
+    "hira_kata": "本店",
+    "kanji": "",
+    "meaning": "ほんてん\nCửa hàng chính, trụ sở chính | HV: BẢN ĐIẾM (本: chính; 店: tiệm). [Danh từ] Cửa hàng gốc/lớn nhất của thương hiệu (đối lập 支店). [Buổi 29 · 店]"
+  },
+  {
+    "id": 4,
+    "hira_kata": "支店",
+    "kanji": "",
+    "meaning": "してん\nChi nhánh | HV: CHI ĐIẾM (支: nhánh; 店: tiệm). [Danh từ] Cửa hàng/phòng giao dịch phụ thuộc 本店 (ngân hàng, chuỗi tiệm). [Buổi 29 · 店]"
+  },
+  {
+    "id": 5,
+    "hira_kata": "書店",
+    "kanji": "",
+    "meaning": "しょてん\nCửa hàng sách, hiệu sách | HV: THƯ ĐIẾM (書: sách; 店: tiệm). [Danh từ] Tương đương 本屋 (ほんや) nhưng lịch sự/trang trọng hơn. [Buổi 29 · 店]"
+  },
+  {
+    "id": 6,
+    "hira_kata": "喫茶店",
+    "kanji": "",
+    "meaning": "きっさてん\nQuán cà phê, quán giải khát | HV: KHIẾT TRÀ ĐIẾM (喫: dùng; 茶: trà; 店: quán). [Danh từ] Quán cà phê/trà cổ điển Nhật. Chú ý xúc âm きっさてん. [Buổi 29 · 店]"
+  },
+  {
+    "id": 7,
+    "hira_kata": "店",
+    "kanji": "",
+    "meaning": "みせ\nCửa hàng, tiệm | HV: ĐIẾM. [Danh từ] Từ thông dụng chỉ mọi loại cửa hàng, quán ăn (hay thêm お: お店). [Buổi 29 · 店]"
+  },
+  {
+    "id": 8,
+    "hira_kata": "客席",
+    "kanji": "",
+    "meaning": "きゃくせき\nGhế khán giả, chỗ ngồi cho khách | HV: KHÁCH TỊCH (客: khách; 席: chỗ ngồi). [Danh từ] Chỗ ngồi dành cho khách ở rạp, nhà hàng, máy bay. [Buổi 29 · 客]"
+  },
+  {
+    "id": 9,
+    "hira_kata": "お客様",
+    "kanji": "",
+    "meaning": "おきゃくさま\nKhách hàng, quý khách | HV: KHÁCH DẠNG (thêm お, 様). [Danh từ] Cách gọi rất lịch sự cho khách mua hàng, khách đến thăm (thân mật hơn: お客さん). [Buổi 29 · 客]"
+  },
+  {
+    "id": 10,
+    "hira_kata": "乗客",
+    "kanji": "",
+    "meaning": "じょうきゃく\nHành khách | HV: THỪA KHÁCH (乗: lên xe; 客: khách). [Danh từ] Khách đi tàu, xe buýt, máy bay. [Buổi 29 · 客]"
+  },
+  {
+    "id": 11,
+    "hira_kata": "親切な",
+    "kanji": "",
+    "meaning": "しんせつな\nTốt bụng, tử tế | HV: THÂN THIẾT (親: gần; 切: thiết tha). [Tính từ な] Hay giúp đỡ người khác nhiệt tình, chu đáo. [Buổi 29 · 親/切]"
+  },
+  {
+    "id": 12,
+    "hira_kata": "両親",
+    "kanji": "",
+    "meaning": "りょうしん\nCha mẹ, bố mẹ | HV: LƯỠNG THÂN (両: cả hai; 親: bố mẹ). [Danh từ] Chỉ chung cả bố và mẹ (bố mẹ người khác: ご両親). [Buổi 29 · 親]"
+  },
+  {
+    "id": 13,
+    "hira_kata": "親友",
+    "kanji": "",
+    "meaning": "しんゆう\nBạn thân | HV: THÂN HỮU (親: thân; 友: bạn). [Danh từ] Người bạn rất thân thiết, tri kỷ. [Buổi 29 · 親]"
+  },
+  {
+    "id": 14,
+    "hira_kata": "親",
+    "kanji": "",
+    "meaning": "おや\nBố mẹ, cha mẹ | HV: THÂN. [Danh từ] Chỉ vai trò bậc sinh thành (cả bố và mẹ dùng 両親). [Buổi 29 · 親]"
+  },
+  {
+    "id": 15,
+    "hira_kata": "親子",
+    "kanji": "",
+    "meaning": "おやこ\nBố mẹ và con cái | HV: THÂN TỬ (親: bố mẹ; 子: con). [Danh từ] Quan hệ cha mẹ – con cái (vd: 親子丼 cơm gà và trứng). [Buổi 29 · 親]"
+  },
+  {
+    "id": 16,
+    "hira_kata": "親しい",
+    "kanji": "",
+    "meaning": "したしい\nThân thiết, gần gũi | HV: THÂN. [Tính từ い] Mối quan hệ quen thân (vd: 親しい友達 bạn thân thiết). [Buổi 29 · 親]"
+  },
+  {
+    "id": 17,
+    "hira_kata": "大切な",
+    "kanji": "",
+    "meaning": "たいせつな\nQuan trọng, quý giá | HV: ĐẠI THIẾT (大: lớn; 切: thiết yếu). [Tính từ な] Điều quan trọng, đáng trân trọng (vd: 大切な家族). [Buổi 29 · 切]"
+  },
+  {
+    "id": 18,
+    "hira_kata": "切る",
+    "kanji": "",
+    "meaning": "きる\nCắt | HV: THIẾT. [Động từ - nhóm 1 đặc biệt!] Kết thúc いる nhưng là nhóm 1 (thể て là 切って, không phải きて). [Buổi 29 · 切]"
+  },
+  {
+    "id": 19,
+    "hira_kata": "切手",
+    "kanji": "",
+    "meaning": "きって\nTem thư | HV: THIẾT THỦ (切: cắt/phiếu; 手: tờ). [Danh từ] Tem dán bưu kiện gửi thư. Chú ý xúc âm きって. [Buổi 29 · 切]"
+  },
+  {
+    "id": 20,
+    "hira_kata": "締め切り",
+    "kanji": "",
+    "meaning": "しめきり\nHạn cuối (deadline) | HV: ĐẾ THIẾT (締: thắt/đóng; 切: cắt). [Danh từ] Thời hạn chót nộp bài, đăng ký hoặc gửi tài liệu. [Buổi 29 · 切]"
+  },
+  {
+    "id": 21,
+    "hira_kata": "自動販売機",
+    "kanji": "",
+    "meaning": "じどうはんばいき\nMáy bán hàng tự động | HV: TỰ ĐỘNG PHIẾN MẠI CƠ. [Danh từ] Máy bán nước/đồ ăn tự động phổ biến ở Nhật (viết tắt 自販機 じはんき). [Buổi 29 · 売]"
+  },
+  {
+    "id": 22,
+    "hira_kata": "売る",
+    "kanji": "",
+    "meaning": "うる\nBán | HV: MẠI. [Tha động từ - nhóm 1] Bán hàng hóa (đi với を). Trái nghĩa: 買う (かう - mua). [Buổi 29 · 売]"
+  },
+  {
+    "id": 23,
+    "hira_kata": "売れる",
+    "kanji": "",
+    "meaning": "うれる\nBán chạy, bán được | HV: MẠI. [Tự động từ - nhóm 2] Hàng bán chạy, đắt khách (đi với が: この本はよく売れる). [Buổi 29 · 売]"
+  },
+  {
+    "id": 24,
+    "hira_kata": "本当に",
+    "kanji": "",
+    "meaning": "ほんとうに\nThực sự là | HV: BẢN ĐƯƠNG (本: thật; 当: đúng). [Phó từ] Nhấn mạnh sự thật hoặc cảm xúc (quả thực, thật sự rất...). [Buổi 29 · 当]"
+  },
+  {
+    "id": 25,
+    "hira_kata": "適当",
+    "kanji": "",
+    "meaning": "てきとう\nPhù hợp; qua loa/tùy tiện | HV: THÍCH ĐƯƠNG (適: hợp; 当: đúng). [Tính từ な] Nghĩa tích cực là vừa phải/phù hợp; văn nói đôi khi mang nghĩa tiêu cực là làm qua loa. [Buổi 29 · 当]"
+  },
+  {
+    "id": 26,
+    "hira_kata": "当時",
+    "kanji": "",
+    "meaning": "とうじ\nĐương thời, hồi đó | HV: ĐƯƠNG THỜI (当: lúc ấy; 時: thời). [Danh từ] Thời điểm trong quá khứ đang được nhắc tới (= あの頃). [Buổi 29 · 当]"
+  },
+  {
+    "id": 27,
+    "hira_kata": "お弁当",
+    "kanji": "",
+    "meaning": "おべんとう\nCơm hộp | HV: BIỆN ĐƯƠNG (thêm お). [Danh từ] Suất cơm hộp mang đi học/làm hoặc mua ở konbini. [Buổi 29 · 当]"
+  },
+  {
+    "id": 28,
+    "hira_kata": "当たる",
+    "kanji": "",
+    "meaning": "あたる\nTrúng đích, trúng thưởng | HV: ĐƯƠNG. [Tự động từ - nhóm 1] Đi với が/に: bóng trúng đích, trúng số (宝くじが当たる), đoán đúng. [Buổi 29 · 当]"
+  },
+  {
+    "id": 29,
+    "hira_kata": "当てる",
+    "kanji": "",
+    "meaning": "あてる\nBắn trúng, đoán trúng, áp vào | HV: ĐƯƠNG. [Tha động từ - nhóm 2] Đi với を: ném/bắn trúng mục tiêu, giải đúng câu đố, đặt tay lên. [Buổi 29 · 当]"
+  },
+  {
+    "id": 30,
+    "hira_kata": "品物",
+    "kanji": "",
+    "meaning": "しなもの\nHàng hóa, đồ vật | HV: PHẨM VẬT (品: món; 物: vật). [Danh từ] Các loại hàng hóa, đồ đạc cụ thể bày bán/trao đổi. [Buổi 29 · 品]"
+  }
+]

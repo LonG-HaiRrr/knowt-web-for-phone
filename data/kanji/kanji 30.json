@@ -1,0 +1,158 @@
+[
+  {
+    "id": 1,
+    "hira_kata": "不便",
+    "kanji": "",
+    "meaning": "ふべん\nBất tiện | HV: BẤT TIỆN (不: không; 便: tiện). [Tính từ な] Gây khó khăn trong đi lại/sinh hoạt. Trái nghĩa: 便利. [Buổi 30 · 便]"
+  },
+  {
+    "id": 2,
+    "hira_kata": "便利な",
+    "kanji": "",
+    "meaning": "べんりな\nTiện lợi | HV: TIỆN LỢI (便: thuận; 利: lợi). [Tính từ な] Dễ dùng, thuận tiện, tiết kiệm thời gian. [Buổi 30 · 便/利]"
+  },
+  {
+    "id": 3,
+    "hira_kata": "郵便局",
+    "kanji": "",
+    "meaning": "ゆうびんきょく\nBưu điện | HV: BƯU TIỆN CỤC (郵: bưu; 便: thư tín; 局: cơ quan). [Danh từ] Chú ý 便 đọc びん (không đọc べん). [Buổi 30 · 便]"
+  },
+  {
+    "id": 4,
+    "hira_kata": "利用する",
+    "kanji": "",
+    "meaning": "りようする\nSử dụng, tận dụng | HV: LỢI DỤNG (利: lợi; 用: dùng). [Danh từ / する] Nghĩa trung tính: dùng dịch vụ, tàu xe công cộng (khác sắc thái xấu tiếng Việt). [Buổi 30 · 利]"
+  },
+  {
+    "id": 5,
+    "hira_kata": "左利き",
+    "kanji": "",
+    "meaning": "ひだりきき\nThuận tay trái | HV: TẢ LỢI (左: trái; 利: khéo). [Danh từ] Người sử dụng tay trái thành thạo hơn tay phải. [Buổi 30 · 利]"
+  },
+  {
+    "id": 6,
+    "hira_kata": "右利き",
+    "kanji": "",
+    "meaning": "みぎきき\nThuận tay phải | HV: HỮU LỢI (右: phải; 利: khéo). [Danh từ] Người sử dụng tay phải là chủ đạo. [Buổi 30 · 利]"
+  },
+  {
+    "id": 7,
+    "hira_kata": "使用中",
+    "kanji": "",
+    "meaning": "しようちゅう\nĐang sử dụng | HV: SỬ DỤNG TRUNG (使: dùng; 用: dụng; 中: đang). [Danh từ] Biển báo nhà vệ sinh, phòng họp, thiết bị đang dùng. [Buổi 30 · 使]"
+  },
+  {
+    "id": 8,
+    "hira_kata": "大使館",
+    "kanji": "",
+    "meaning": "たいしかん\nĐại sứ quán | HV: ĐẠI SỨ QUÁN (大: lớn; 使: sứ giả; 館: nhà). [Danh từ] Cơ quan ngoại giao cao nhất của một nước (âm HV là SỨ). [Buổi 30 · 使]"
+  },
+  {
+    "id": 9,
+    "hira_kata": "使う",
+    "kanji": "",
+    "meaning": "つかう\nSử dụng, dùng | HV: SỬ. [Động từ - nhóm 1] Dùng dụng cụ, tiền, thời gian, ngôn ngữ. [Buổi 30 · 使]"
+  },
+  {
+    "id": 10,
+    "hira_kata": "使い方",
+    "kanji": "",
+    "meaning": "つかいかた\nCách sử dụng | HV: SỬ PHƯƠNG. [Danh từ] Mẫu V-ます (bỏ ます) + 方 (かた) chỉ cách làm việc gì đó. [Buổi 30 · 使]"
+  },
+  {
+    "id": 11,
+    "hira_kata": "銀行",
+    "kanji": "",
+    "meaning": "ぎんこう\nNgân hàng | HV: NGÂN HÀNG (銀: bạc; 行: tiệm/cơ sở). [Danh từ] Tổ chức tài chính gửi rút tiền, vay vốn. [Buổi 30 · 銀]"
+  },
+  {
+    "id": 12,
+    "hira_kata": "銀メダル",
+    "kanji": "",
+    "meaning": "ぎんメダル\nHuy chương bạc | HV: NGÂN + medal. [Danh từ] Giải nhì thể thao (vàng: 金メダル, đồng: 銅メダル). [Buổi 30 · 銀]"
+  },
+  {
+    "id": 13,
+    "hira_kata": "銀色",
+    "kanji": "",
+    "meaning": "ぎんいろ\nMàu bạc | HV: NGÂN SẮC (銀: bạc; 色: màu). [Danh từ] Màu ánh kim bạc. [Buổi 30 · 銀]"
+  },
+  {
+    "id": 14,
+    "hira_kata": "白紙",
+    "kanji": "",
+    "meaning": "はくし\nGiấy trắng (chưa viết) | HV: BẠCH CHỈ (白: trắng; 紙: giấy). [Danh từ] Tờ giấy tinh hoặc nghĩa bóng hủy bỏ/làm lại từ đầu (白紙に戻す). Lưu ý: PDF ghi nhầm HV MẠI (đúng là BẠCH). [Buổi 30 · 白]"
+  },
+  {
+    "id": 15,
+    "hira_kata": "白人",
+    "kanji": "",
+    "meaning": "はくじん\nNgười da trắng | HV: BẠCH NHÂN (白: trắng; 人: người). [Danh từ] Người chủng tộc da trắng. [Buổi 30 · 白]"
+  },
+  {
+    "id": 16,
+    "hira_kata": "白い",
+    "kanji": "",
+    "meaning": "しろい\nMàu trắng | HV: BẠCH. [Tính từ い] Chỉ màu trắng (danh từ màu trắng: しろ). [Buổi 30 · 白]"
+  },
+  {
+    "id": 17,
+    "hira_kata": "白黒",
+    "kanji": "",
+    "meaning": "しろくろ\nTrắng đen | HV: BẠCH HẮC (白: trắng; 黒: đen). [Danh từ] Ảnh/phim đen trắng hoặc phân định rõ đúng sai (白黒つける). [Buổi 30 · 白]"
+  },
+  {
+    "id": 18,
+    "hira_kata": "面白い",
+    "kanji": "",
+    "meaning": "おもしろい\nThú vị, hay, hài hước | HV: DIỆN BẠCH (面: mặt; 白: sáng). [Tính từ い] Miêu tả sách, phim, chuyện hấp dẫn hoặc buồn cười. [Buổi 30 · 白]"
+  },
+  {
+    "id": 19,
+    "hira_kata": "真っ白",
+    "kanji": "",
+    "meaning": "まっしろ\nTrắng tinh, trắng xóa | HV: CHÂN BẠCH (真: thật sự; 白: trắng). [Tính từ な / Danh từ] Tiền tố 真っ nhấn mạnh màu tuyệt đối. Đọc xúc âm まっしろ. [Buổi 30 · 白]"
+  },
+  {
+    "id": 20,
+    "hira_kata": "黒板",
+    "kanji": "",
+    "meaning": "こくばん\nBảng đen | HV: HẮC BẢN (黒: đen; 板: tấm ván). [Danh từ] Bảng viết phấn trong lớp học. [Buổi 30 · 黒]"
+  },
+  {
+    "id": 21,
+    "hira_kata": "黒猫",
+    "kanji": "",
+    "meaning": "くろねこ\nMèo đen | HV: HẮC MIÊU (黒: đen; 猫: mèo). [Danh từ] Con mèo có bộ lông đen. [Buổi 30 · 黒]"
+  },
+  {
+    "id": 22,
+    "hira_kata": "真っ黒",
+    "kanji": "",
+    "meaning": "まっくろ\nĐen tuyền, đen kịt | HV: CHÂN HẮC (真: tuyệt đối; 黒: đen). [Tính từ な / Danh từ] Đen hoàn toàn (cháy đen, bẩn đen kịt). [Buổi 30 · 黒]"
+  },
+  {
+    "id": 23,
+    "hira_kata": "新聞紙",
+    "kanji": "",
+    "meaning": "しんぶんし\nGiấy báo (tờ báo cũ) | HV: TÂN VĂN CHỈ (新聞: báo; 紙: giấy). [Danh từ] Chỉ chất liệu tờ giấy báo (gói đồ, lót sàn). Khác 新聞 (báo chí/tin tức). [Buổi 30 · 紙]"
+  },
+  {
+    "id": 24,
+    "hira_kata": "用紙",
+    "kanji": "",
+    "meaning": "ようし\nMẫu giấy, tờ giấy (biểu mẫu) | HV: DỤNG CHỈ (用: dùng; 紙: giấy). [Danh từ] Giấy in đơn đăng ký, phiếu trả lời (vd: 申込用紙, 解答用紙). [Buổi 30 · 紙]"
+  },
+  {
+    "id": 25,
+    "hira_kata": "紙",
+    "kanji": "",
+    "meaning": "かみ\nGiấy | HV: CHỈ. [Danh từ] Vật liệu giấy nói chung (đồng âm với 髪 tóc và 神 thần nhưng khác trọng âm). [Buổi 30 · 紙]"
+  },
+  {
+    "id": 26,
+    "hira_kata": "手紙",
+    "kanji": "",
+    "meaning": "てがみ\nThư, bức thư | HV: THỦ CHỈ (手: tay; 紙: giấy). [Danh từ] Bức thư viết tay gửi qua bưu điện. Chú ý biến âm が. [Buổi 30 · 紙]"
+  }
+]
