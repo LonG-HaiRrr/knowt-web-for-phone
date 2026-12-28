@@ -87,7 +87,7 @@
     <div id="quiz-screen" class="hidden flex-1 flex-col h-full overflow-hidden w-full mx-auto collapse-meanings">
 
       <!-- Top bar Quiz -->
-      <div class="quiz-topbar flex items-center justify-between px-3 py-2 shrink-0 gap-2">
+      <div class="quiz-topbar flex items-center justify-between px-3 py-2 shrink-0 gap-2" style="padding-top: 0px;">
         <button id="btn-exit" class="quiz-top-icon-btn" title="Thoát (Esc)">✕</button>
         <div class="flex-1 h-2 bg-[#333333] rounded-full overflow-hidden">
           <div id="progress-bar" class="h-full bg-[#14d45e] w-0 transition-all duration-300 rounded-full"></div>
@@ -116,7 +116,7 @@
         </div>
 
         <!-- Card chính (cho phép cuộn dọc toàn card nếu chú thích dài) -->
-        <div id="quiz-card" class="quiz-card bg-[#1c1c1e] flex-1 rounded-[20px] flex flex-col shadow-lg border border-[#2c2c2e] overflow-y-auto relative">
+        <div id="quiz-card" class="quiz-card bg-[#1c1c1e] flex-1 rounded-[20px] flex flex-col shadow-lg border border-[#2c2c2e] overflow-y-auto relative" style="padding-top: 0px;">
 
           <!-- Header thẻ: tên bài + badge bậc SRS + loa trên phóng to -->
           <div class="flex justify-between items-center gap-2 mb-3 shrink-0">
@@ -131,7 +131,7 @@
           <div class="question-block mb-3 shrink-0">
             <h1 id="q-hira" class="font-bold mb-1.5 transition-all text-center">...</h1>
             <h2 id="q-kanji" class="text-gray-300 transition-all text-center">...</h2>
-            <p id="q-hint" class="q-hint hidden">Ấn giữ đáp án để phóng to dòng phụ (2+)</p>
+            
           </div>
 
           <!-- Danh sách 4 đáp án -->
@@ -286,7 +286,7 @@
                 <option value="bold">In đậm (Bold)</option>
               </select>
             </div>
-            <input type="range" id="fs-kanji" min="12" max="45" value="33" class="w-full accent-green-500">
+            <input type="range" id="fs-kanji" min="10" max="65" value="45" class="w-full accent-green-500">
           </div>
 
           <!-- Nghĩa (dòng 1 & dòng phụ 2+) -->

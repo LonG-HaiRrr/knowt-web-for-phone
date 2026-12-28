@@ -1,7 +1,7 @@
 // File tự động sinh bởi code_python_tudongcapnhat_baihoc.py
 window.DECK_INDEX = {
-  "generatedAt": 1798433154,
-  "generatedAtIso": "2026-12-28T04:45:54Z",
+  "generatedAt": 1798433883,
+  "generatedAtIso": "2026-12-28T04:58:03Z",
   "syncUrl": "https://script.google.com/macros/s/AKfycby2SQ_gT1H2tQe7Li2wqxlNyZemzbrb0TczzHDJTs7w2tFi8aY3e3pPQaXRDBkJmJE/exec",
   "totalDecks": 18,
   "decks": [
@@ -14,9 +14,9 @@ window.DECK_INDEX = {
       "relPath": "kanji/kanji 26 27.json",
       "file": "kanji/kanji 26 27.json",
       "count": 47,
-      "updatedAt": 1798432962,
-      "hash": "55cadc34",
-      "version": "1798432962-55cadc34"
+      "updatedAt": 1798433438,
+      "hash": "897975ad",
+      "version": "1798433438-897975ad"
     },
     {
       "id": "nihongo/riki 26-40",
@@ -40,9 +40,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/bai1.json",
       "file": "nihongo/zback_nihongo/bai1.json",
       "count": 4,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "e42101c4",
-      "version": "1790178262-e42101c4"
+      "version": "1798433168-e42101c4"
     },
     {
       "id": "nihongo/zback_nihongo/full động từ n5-n3",
@@ -53,9 +53,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/full động từ n5-n3.json",
       "file": "nihongo/zback_nihongo/full động từ n5-n3.json",
       "count": 585,
-      "updatedAt": 1798188213,
+      "updatedAt": 1798433168,
       "hash": "80932222",
-      "version": "1798188213-80932222"
+      "version": "1798433168-80932222"
     },
     {
       "id": "nihongo/zback_nihongo/Kanji_N5",
@@ -66,9 +66,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/Kanji_N5.json",
       "file": "nihongo/zback_nihongo/Kanji_N5.json",
       "count": 388,
-      "updatedAt": 1798188213,
+      "updatedAt": 1798433168,
       "hash": "cce4f092",
-      "version": "1798188213-cce4f092"
+      "version": "1798433168-cce4f092"
     },
     {
       "id": "nihongo/zback_nihongo/riki 17",
@@ -79,9 +79,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 17.json",
       "file": "nihongo/zback_nihongo/riki 17.json",
       "count": 31,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "b431e4e7",
-      "version": "1790178262-b431e4e7"
+      "version": "1798433168-b431e4e7"
     },
     {
       "id": "nihongo/zback_nihongo/riki 18",
@@ -92,9 +92,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 18.json",
       "file": "nihongo/zback_nihongo/riki 18.json",
       "count": 23,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "186c73f9",
-      "version": "1790178262-186c73f9"
+      "version": "1798433168-186c73f9"
     },
     {
       "id": "nihongo/zback_nihongo/riki 19",
@@ -105,9 +105,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 19.json",
       "file": "nihongo/zback_nihongo/riki 19.json",
       "count": 26,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "05f516ec",
-      "version": "1790178262-05f516ec"
+      "version": "1798433168-05f516ec"
     },
     {
       "id": "nihongo/zback_nihongo/riki 20",
@@ -118,9 +118,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 20.json",
       "file": "nihongo/zback_nihongo/riki 20.json",
       "count": 18,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "e7fbd31e",
-      "version": "1790178262-e7fbd31e"
+      "version": "1798433168-e7fbd31e"
     },
     {
       "id": "nihongo/zback_nihongo/riki 21",
@@ -131,9 +131,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 21.json",
       "file": "nihongo/zback_nihongo/riki 21.json",
       "count": 37,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "1a96b731",
-      "version": "1790178262-1a96b731"
+      "version": "1798433168-1a96b731"
     },
     {
       "id": "nihongo/zback_nihongo/riki 22",
@@ -144,9 +144,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 22.json",
       "file": "nihongo/zback_nihongo/riki 22.json",
       "count": 20,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "6009de48",
-      "version": "1790178262-6009de48"
+      "version": "1798433168-6009de48"
     },
     {
       "id": "nihongo/zback_nihongo/riki 23",
@@ -157,9 +157,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 23.json",
       "file": "nihongo/zback_nihongo/riki 23.json",
       "count": 22,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "d0194df8",
-      "version": "1790178262-d0194df8"
+      "version": "1798433168-d0194df8"
     },
     {
       "id": "nihongo/zback_nihongo/riki 24",
@@ -170,9 +170,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 24.json",
       "file": "nihongo/zback_nihongo/riki 24.json",
       "count": 18,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "8d232bd7",
-      "version": "1790178262-8d232bd7"
+      "version": "1798433168-8d232bd7"
     },
     {
       "id": "nihongo/zback_nihongo/riki 25",
@@ -183,9 +183,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki 25.json",
       "file": "nihongo/zback_nihongo/riki 25.json",
       "count": 13,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "4828600f",
-      "version": "1790178262-4828600f"
+      "version": "1798433168-4828600f"
     },
     {
       "id": "nihongo/zback_nihongo/riki bài 16",
@@ -196,9 +196,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki bài 16.json",
       "file": "nihongo/zback_nihongo/riki bài 16.json",
       "count": 41,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "c06f683e",
-      "version": "1790178262-c06f683e"
+      "version": "1798433168-c06f683e"
     },
     {
       "id": "nihongo/zback_nihongo/riki_N5",
@@ -209,9 +209,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki_N5.json",
       "file": "nihongo/zback_nihongo/riki_N5.json",
       "count": 725,
-      "updatedAt": 1790178262,
+      "updatedAt": 1798433168,
       "hash": "aec76287",
-      "version": "1790178262-aec76287"
+      "version": "1798433168-aec76287"
     },
     {
       "id": "nihongo/zback_nihongo/riki N5 - kanji important",
@@ -222,9 +222,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/riki N5 - kanji important.json",
       "file": "nihongo/zback_nihongo/riki N5 - kanji important.json",
       "count": 811,
-      "updatedAt": 1790179222,
+      "updatedAt": 1798433168,
       "hash": "b8e56a61",
-      "version": "1790179222-b8e56a61"
+      "version": "1798433168-b8e56a61"
     },
     {
       "id": "nihongo/zback_nihongo/RIKI_OFFICIAL 26-32",
@@ -235,9 +235,9 @@ window.DECK_INDEX = {
       "relPath": "nihongo/zback_nihongo/RIKI_OFFICIAL 26-32.json",
       "file": "nihongo/zback_nihongo/RIKI_OFFICIAL 26-32.json",
       "count": 236,
-      "updatedAt": 1798188213,
+      "updatedAt": 1798433168,
       "hash": "164b35fa",
-      "version": "1798188213-164b35fa"
+      "version": "1798433168-164b35fa"
     }
   ]
 };
